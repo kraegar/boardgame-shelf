@@ -1,0 +1,17 @@
+# Local secrets & personal collection data
+config.json
+bgg_import.csv
+data/
+images/
+site/games.json
+
+# Python environment & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+
+# OS files
+.DS_Store
+Thumbs.db

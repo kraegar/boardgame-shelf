@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Board Game Collection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <div class="brand-title-wrap">
+          <h1 class="brand-title">Board Game Collection</h1>
+          <span id="liveCount" class="live-count">Loading…</span>
+        </div>
+        <div class="mobile-actions">
+          <button id="mobileFilterBtn" class="btn btn-secondary" type="button">
+            Filters <span id="mobileFilterBadge" class="filter-badge" hidden>0</span>
+          </button>
+          <button id="mobileRandomBtn" class="btn btn-accent" type="button">Pick Random</button>
+        </div>
+      </div>
+
+      <div id="filterBar" class="filter-bar">
+        <div class="filter-group search-group">
+          <input
+            id="searchInput"
+            class="input search-input"
+            type="search"
+            placeholder="Search games or notes…"
+            aria-label="Search games"
+          />
+        </div>
+
+        <div class="filter-group players-group" role="group" aria-label="Player count">
+          <div class="pill-row">
+            <button class="pill" data-players="1" type="button">1</button>
+            <button class="pill" data-players="2" type="button">2</button>
+            <button class="pill" data-players="3" type="button">3</button>
+            <button class="pill" data-players="4" type="button">4</button>
+            <button class="pill" data-players="5+" type="button">5+</button>
+          </div>
+          <label class="toggle-chip" title="Only show games voted Best at selected player count">
+            <input id="bestAtToggle" type="checkbox" />
+            <span>Best at</span>
+          </label>
+        </div>
+
+        <div class="filter-group">
+          <select id="timeFilter" class="select" aria-label="Playtime filter">
+            <option value="">Any Time</option>
+            <option value="quick">≤ 30 min</option>
+            <option value="medium">31–60 min</option>
+            <option value="long">61–120 min</option>
+            <option value="epic">&gt; 120 min</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <select id="weightFilter" class="select" aria-label="Weight filter">
+            <option value="">Any Weight</option>
+            <option value="light">Light (&lt; 2.0)</option>
+            <option value="medium">Medium (2.0–3.2)</option>
+            <option value="heavy">Heavy (&gt; 3.2)</option>
+          </select>
+        </div>
+
+        <div class="filter-group mech-dropdown-wrap">
+          <button id="mechDropdownBtn" class="btn btn-secondary" type="button" aria-expanded="false">
+            Mechanics <span id="mechCountBadge" class="filter-badge" hidden>0</span>
+          </button>
+          <div id="mechPopover" class="mech-popover" hidden>
+            <div class="mech-popover-header">
+              <span>Filter Mechanics</span>
+              <button id="clearMechBtn" class="link-btn" type="button">Clear</button>
+            </div>
+            <div id="mechList" class="mech-list"></div>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <select id="sortSelect" class="select" aria-label="Sort games">
+            <option value="rank">My Ranking</option>
+            <option value="rating">BGG Rating</option>
+            <option value="title">Title A–Z</option>
+            <option value="weight_asc">Weight: Light → Heavy</option>
+            <option value="weight_desc">Weight: Heavy → Light</option>
+            <option value="time_asc">Playtime: Short → Long</option>
+            <option value="year_desc">Year: Newest</option>
+          </select>
+        </div>
+
+        <div class="filter-group actions-group">
+          <button id="hideTitlesBtn" class="btn btn-secondary" type="button" aria-pressed="false">
+            Hide Titles
+          </button>
+          <button id="randomBtn" class="btn btn-accent" type="button">Pick Random</button>
+          <button id="clearAllBtn" class="link-btn" type="button" hidden>Reset</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div id="gameGrid" class="game-grid" aria-live="polite"></div>
+    <div id="emptyState" class="empty-state" hidden>
+      <p class="empty-title">No games match your filters.</p>
+      <button id="emptyResetBtn" class="btn btn-secondary" type="button">Clear All Filters</button>
+    </div>
+  </main>
+
+  <!-- Mobile Filter Drawer -->
+  <div id="mobileDrawerBackdrop" class="drawer-backdrop" hidden></div>
+  <aside id="mobileDrawer" class="mobile-drawer" aria-hidden="true">
+    <div class="mobile-drawer-header">
+      <h2>Filters</h2>
+      <button id="closeMobileDrawerBtn" class="icon-btn" type="button" aria-label="Close filters">✕</button>
+    </div>
+    <div id="mobileDrawerBody" class="mobile-drawer-body"></div>
+    <div class="mobile-drawer-footer">
+      <button id="mobileClearBtn" class="btn btn-secondary" type="button">Reset All</button>
+      <button id="mobileApplyBtn" class="btn btn-accent" type="button">Done</button>
+    </div>
+  </aside>
+
+  <!-- Spotlight Modal -->
+  <div id="spotlightBackdrop" class="modal-backdrop" hidden>
+    <div
+      id="spotlightModal"
+      class="spotlight-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modalTitle"
+    >
+      <button id="modalCloseBtn" class="modal-close" type="button" aria-label="Close modal">✕</button>
+      <button id="modalPrevBtn" class="modal-nav modal-prev" type="button" aria-label="Previous game">‹</button>
+      <button id="modalNextBtn" class="modal-nav modal-next" type="button" aria-label="Next game">›</button>
+
+      <div class="modal-layout">
+        <div class="modal-art-col">
+          <div class="modal-art-frame">
+            <img id="modalCover" src="" alt="" />
+            <div id="modalArtFallback" class="art-fallback" hidden></div>
+          </div>
+        </div>
+        <div class="modal-info-col">
+          <div class="modal-header">
+            <div class="modal-badges">
+              <span id="modalTier" class="tier-badge"></span>
+              <span id="modalPlayed" class="played-badge"></span>
+            </div>
+            <h2 id="modalTitle" class="modal-title"></h2>
+            <div id="modalMetaLine" class="modal-meta-line"></div>
+          </div>
+
+          <div id="modalStats" class="modal-stats"></div>
+
+          <div id="modalNotesWrap" class="modal-section" hidden>
+            <h3 class="section-label">Notes</h3>
+            <p id="modalNotes" class="modal-notes"></p>
+          </div>
+
+          <div id="modalMechanicsWrap" class="modal-section" hidden>
+            <h3 class="section-label">Mechanics</h3>
+            <div id="modalMechanics" class="mechanic-pills"></div>
+          </div>
+
+          <div id="modalExpansionsWrap" class="modal-section" hidden>
+            <h3 class="section-label">Owned Expansions</h3>
+            <div id="modalExpansions" class="expansions-grid"></div>
+          </div>
+
+          <div class="modal-footer">
+            <a id="modalBggLink" class="btn btn-secondary" href="#" target="_blank" rel="noopener noreferrer">
+              View on BoardGameGeek ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

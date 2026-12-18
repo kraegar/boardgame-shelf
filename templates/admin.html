@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Board Game Shelf — Local Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.3/Sortable.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #08080b;
+      --surface: #111116;
+      --surface-2: #18181f;
+      --border: #262630;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(8, 8, 11, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .meta-pill {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ok {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #bbf7d0;
+    }
+    .btn.active {
+      background: rgba(99, 102, 241, 0.25);
+      border-color: var(--accent);
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .qpill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .qpill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .search-input {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      min-width: 220px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .content {
+      padding: 20px;
+      max-width: 1640px;
+      margin: 0 auto;
+    }
+    /* Grid Mode */
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+    }
+    .grid-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      position: relative;
+    }
+    .grid-card:hover { border-color: #45455a; }
+    .grid-card.is-hidden { opacity: 0.48; }
+    .drag-handle {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 2;
+      background: rgba(0, 0, 0, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: grab;
+    }
+    .rank-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 2;
+      background: rgba(0, 0, 0, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 11px;
+      color: #fff;
+    }
+    .thumb-box {
+      aspect-ratio: 1 / 1;
+      background: #0b0b0e;
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .thumb-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .card-name {
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .tag.ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+    .tag.warn { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+    /* Table Mode */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--surface-2);
+    }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    tr { cursor: pointer; }
+    /* Slide-over Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 60;
+    }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(520px, 95vw);
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer[hidden], .drawer-backdrop[hidden] { display: none; }
+    .drawer-header, .drawer-footer {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .drawer-footer {
+      border-bottom: none;
+      border-top: 1px solid var(--border);
+      margin-top: auto;
+    }
+    .drawer-body {
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .field input[type="text"],
+    .field input[type="number"],
+    .field select,
+    .field textarea {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .field textarea { min-height: 82px; resize: vertical; }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sub-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .sub-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    /* Mechanics Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop[hidden] { display: none; }
+    .modal-box {
+      width: min(640px, 95vw);
+      max-height: 85vh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 8px;
+    }
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      max-width: 380px;
+      font-size: 13px;
+    }
+    .toast.ok { border-left-color: var(--ok); }
+    .toast.err { border-left-color: var(--danger); }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="toolbar-row">
+      <div class="brand">
+        <h1 id="adminBrandTitle">Board Game Shelf Admin</h1>
+        <span id="statusSummary" class="meta-pill">Loading…</span>
+      </div>
+      <div class="btn-row">
+        <button id="syncBtn" class="btn" type="button">Sync from BGG</button>
+        <button id="previewBtn" class="btn" type="button">Preview Site</button>
+        <button id="mechBtn" class="btn" type="button">Mechanics</button>
+        <button id="dryRunBtn" class="btn" type="button">Dry Run</button>
+        <button id="publishBtn" class="btn btn-ok" type="button">Push to Cloud</button>
+      </div>
+    </div>
+
+    <div class="toolbar-row">
+      <div class="filter-pills" id="quickFilters">
+        <button class="qpill active" data-filter="all" type="button">All</button>
+        <button class="qpill" data-filter="missing_notes" type="button">Missing Notes</button>
+        <button class="qpill" data-filter="unplayed" type="button">Unplayed</button>
+        <button class="qpill" data-filter="needs_sleeves" type="button">Needs Sleeves</button>
+        <button class="qpill" data-filter="hidden" type="button">Hidden</button>
+        <button class="qpill" data-filter="unlinked" type="button">Unlinked Exp</button>
+        <input id="adminSearch" class="search-input" type="search" placeholder="Filter by title or notes…" />
+      </div>
+      <div class="btn-row">
+        <button id="gridModeBtn" class="btn active" type="button">Grid Mode</button>
+        <button id="tableModeBtn" class="btn" type="button">Table Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="content">
+    <div id="gridView" class="admin-grid"></div>
+    <div id="tableView" class="table-wrap" hidden>
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Title</th>
+            <th>Tier</th>
+            <th>Played</th>
+            <th>Sleeved</th>
+            <th>Location</th>
+            <th>Exp</th>
+            <th>Hidden</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Edit Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+  <aside id="editDrawer" class="drawer" hidden>
+    <div class="drawer-header">
+      <div>
+        <strong id="drawerTitle">Edit Game</strong>
+        <div id="drawerSub" class="meta-pill"></div>
+      </div>
+      <button id="closeDrawerBtn" class="btn" type="button">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="two-col">
+        <div class="field">
+          <label for="fTier">Tier</label>
+          <select id="fTier"></select>
+        </div>
+        <div class="field">
+          <label for="fSleeved">Sleeved</label>
+          <select id="fSleeved"></select>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <label for="fLocation">Inventory Location</label>
+          <input id="fLocation" type="text" />
+        </div>
+        <div class="field">
+          <label for="fParentOverride">Parent Override BGG ID</label>
+          <input id="fParentOverride" type="number" list="baseGameIds" placeholder="Leave blank for base game" />
+          <datalist id="baseGameIds"></datalist>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <label class="check-row"><input id="fPlayed" type="checkbox" /> <span>Played</span></label>
+        <label class="check-row"><input id="fHidden" type="checkbox" /> <span>Hidden from public site</span></label>
+      </div>
+
+      <div class="field">
+        <label for="fPublicNotes">Public Notes (shown on public site)</label>
+        <textarea id="fPublicNotes"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="fSleeveNotes">Sleeve Notes (private)</label>
+        <textarea id="fSleeveNotes"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="fPrivateNotes">Private Notes (private)</label>
+        <textarea id="fPrivateNotes"></textarea>
+      </div>
+
+      <div id="fExpWrap" class="field" hidden>
+        <label>Expansions (check to hide from public site)</label>
+        <div id="fExpList" class="sub-list"></div>
+      </div>
+
+      <div id="fMechWrap" class="field">
+        <label>Game Mechanics &amp; Public Filter Visibility</label>
+        <div id="fMechList" class="sub-list"></div>
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <button id="clearOverrideBtn" class="btn" type="button">Clear Parent Override</button>
+      <div class="btn-row">
+        <button id="cancelDrawerBtn" class="btn" type="button">Cancel</button>
+        <button id="saveDrawerBtn" class="btn btn-primary" type="button">Save Changes</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Mechanics Modal -->
+  <div id="mechModalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-box">
+      <div class="drawer-header">
+        <strong>Public Mechanics Filter Manager</strong>
+        <button id="closeMechModalBtn" class="btn" type="button">✕</button>
+      </div>
+      <div id="mechModalBody" class="modal-body"></div>
+      <div class="drawer-footer">
+        <span class="meta-pill">Checked mechanics appear in the public site's filter dropdown.</span>
+        <button id="saveMechModalBtn" class="btn btn-primary" type="button">Save Flags</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <script>
+    (() => {
+      const appState = {
+        games: [],
+        unlinked: [],
+        mechanics: [],
+        tiers: [],
+        sleeveStatuses: [],
+        mode: "grid",
+        filter: "all",
+        search: "",
+        editingItem: null,
+        editingKind: "game",
+        sortable: null,
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function toast(msg, type = "info") {
+        const el = document.createElement("div");
+        el.className = `toast ${type === "ok" ? "ok" : type === "err" ? "err" : ""}`;
+        el.textContent = msg;
+        $("toastWrap").appendChild(el);
+        setTimeout(() => el.remove(), 4500);
+      }
+
+      async function api(url, options = {}) {
+        const resp = await fetch(url, {
+          headers: { "Content-Type": "application/json" },
+          ...options,
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+        return data;
+      }
+
+      async function loadData() {
+        const data = await api("/api/data");
+        if (data.config && data.config.site_title) {
+          document.title = `${data.config.site_title} — Local Admin`;
+          $("adminBrandTitle").textContent = `${data.config.site_title} Admin`;
+        }
+        appState.games = data.games || [];
+        appState.unlinked = data.unlinked_expansions || [];
+        appState.mechanics = data.mechanics || [];
+        appState.tiers = data.tiers || [];
+        appState.sleeveStatuses = data.sleeve_statuses || [];
+        renderSelectors();
+        renderStatus();
+        renderView();
+      }
+
+      function renderSelectors() {
+        $("fTier").innerHTML = appState.tiers.map((t) => `<option value="${t}">${t}</option>`).join("");
+        $("fSleeved").innerHTML = appState.sleeveStatuses.map((s) => `<option value="${s}">${s}</option>`).join("");
+        $("baseGameIds").innerHTML = appState.games
+          .map((g) => `<option value="${g.bgg_id}">${g.title} (${g.bgg_id})</option>`)
+          .join("");
+      }
+
+      function renderStatus() {
+        const total = appState.games.length;
+        const hidden = appState.games.filter((g) => g.hidden).length;
+        const unplayed = appState.games.filter((g) => !g.played).length;
+        $("statusSummary").textContent = `${total} base games · ${unplayed} unplayed · ${hidden} hidden · ${appState.unlinked.length} unlinked exp`;
+      }
+
+      function getFilteredItems() {
+        if (appState.filter === "unlinked") {
+          const q = appState.search.trim().toLowerCase();
+          return appState.unlinked.filter((e) => !q || e.title.toLowerCase().includes(q));
+        }
+        const q = appState.search.trim().toLowerCase();
+        return appState.games.filter((g) => {
+          if (q) {
+            const hay = `${g.title} ${g.public_notes || ""} ${g.private_notes || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          if (appState.filter === "missing_notes") return !(g.public_notes || "").trim();
+          if (appState.filter === "unplayed") return !g.played;
+          if (appState.filter === "needs_sleeves") return g.sleeved !== "Fully Sleeved";
+          if (appState.filter === "hidden") return Boolean(g.hidden);
+          return true;
+        });
+      }
+
+      function renderView() {
+        const items = getFilteredItems();
+        const isUnlinked = appState.filter === "unlinked";
+
+        if (appState.mode === "grid") {
+          $("gridView").hidden = false;
+          $("tableView").hidden = true;
+          $("gridView").innerHTML = "";
+          for (const item of items) {
+            const card = document.createElement("div");
+            card.className = `grid-card ${item.hidden ? "is-hidden" : ""}`;
+            card.dataset.bggId = String(item.bgg_id);
+
+            const handle = document.createElement("span");
+            handle.className = "drag-handle";
+            handle.textContent = "⋮⋮";
+            handle.hidden = appState.filter !== "all" || Boolean(appState.search.trim());
+
+            const rank = document.createElement("span");
+            rank.className = "rank-badge";
+            rank.textContent = isUnlinked ? "EXP" : item.rank_order === 9999 ? "—" : `#${item.rank_order}`;
+
+            const thumb = document.createElement("div");
+            thumb.className = "thumb-box";
+            const img = document.createElement("img");
+            img.src = `/${item.image}`;
+            img.alt = item.title;
+            img.loading = "lazy";
+            img.onerror = () => { img.hidden = true; };
+            thumb.appendChild(img);
+
+            const name = document.createElement("div");
+            name.className = "card-name";
+            name.textContent = item.title;
+
+            const tags = document.createElement("div");
+            tags.className = "card-tags";
+            if (!isUnlinked) {
+              tags.innerHTML = `
+                <span class="tag ${item.played ? "ok" : "warn"}">${item.played ? "Played" : "Unplayed"}</span>
+                <span class="tag">${item.sleeved || "Unprotected"}</span>
+              `;
+            }
+
+            card.append(handle, rank, thumb, name, tags);
+            card.addEventListener("click", (e) => {
+              if (e.target.classList.contains("drag-handle")) return;
+              openDrawer(item, isUnlinked ? "unlinked_expansion" : "game");
+            });
+            $("gridView").appendChild(card);
+          }
+          initSortable();
+        } else {
+          $("gridView").hidden = true;
+          $("tableView").hidden = false;
+          $("tableBody").innerHTML = "";
+          for (const item of items) {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+              <td>${isUnlinked ? "EXP" : item.rank_order === 9999 ? "—" : item.rank_order}</td>
+              <td><strong>${item.title}</strong></td>
+              <td>${item.tier || "—"}</td>
+              <td>${isUnlinked ? "—" : item.played ? "Yes" : "No"}</td>
+              <td>${item.sleeved || "Unprotected"}</td>
+              <td>${item.inv_location || ""}</td>
+              <td>${(item.expansions || []).length}</td>
+              <td>${item.hidden ? "Hidden" : ""}</td>
+            `;
+            tr.addEventListener("click", () => openDrawer(item, isUnlinked ? "unlinked_expansion" : "game"));
+            $("tableBody").appendChild(tr);
+          }
+        }
+      }
+
+      function initSortable() {
+        if (appState.sortable) {
+          appState.sortable.destroy();
+          appState.sortable = null;
+        }
+        if (typeof Sortable === "undefined") return;
+        if (appState.filter !== "all" || appState.search.trim()) return;
+        appState.sortable = new Sortable($("gridView"), {
+          handle: ".drag-handle",
+          animation: 150,
+          onEnd: async () => {
+            const order = Array.from($("gridView").children).map((el) => Number(el.dataset.bggId));
+            try {
+              await api("/api/reorder", {
+                method: "POST",
+                body: JSON.stringify({ order }),
+              });
+              toast("Ranking order saved", "ok");
+              await loadData();
+            } catch (err) {
+              toast(err.message, "err");
+            }
+          },
+        });
+      }
+
+      function openDrawer(item, kind) {
+        appState.editingItem = item;
+        appState.editingKind = kind;
+        const isGame = kind === "game";
+
+        $("drawerTitle").textContent = item.title;
+        $("drawerSub").textContent = `BGG ID: ${item.bgg_id}`;
+        $("fTier").value = item.tier || "Unplayed / Unranked";
+        $("fTier").disabled = !isGame;
+        $("fSleeved").value = item.sleeved || "Unprotected";
+        $("fLocation").value = item.inv_location || "";
+        $("fParentOverride").value = item.parent_override_bgg_id || "";
+        $("fPlayed").checked = Boolean(item.played);
+        $("fPlayed").disabled = !isGame;
+        $("fHidden").checked = Boolean(item.hidden);
+        $("fPublicNotes").value = item.public_notes || "";
+        $("fPublicNotes").disabled = !isGame;
+        $("fSleeveNotes").value = item.sleeve_notes || "";
+        $("fPrivateNotes").value = item.private_notes || "";
+
+        const exps = item.expansions || [];
+        $("fExpWrap").hidden = !isGame || exps.length === 0;
+        $("fExpList").innerHTML = "";
+        exps.forEach((exp) => {
+          const row = document.createElement("label");
+          row.className = "sub-item";
+          row.innerHTML = `<span>${exp.title}</span>`;
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = Boolean(exp.hidden);
+          cb.dataset.expId = String(exp.bgg_id);
+          row.appendChild(cb);
+          $("fExpList").appendChild(row);
+        });
+
+        $("fMechWrap").hidden = !isGame;
+        $("fMechList").innerHTML = "";
+        if (isGame) {
+          const gameMechs = new Set(item.mechanics || []);
+          appState.mechanics.forEach((m) => {
+            const row = document.createElement("div");
+            row.className = "sub-item";
+            const left = document.createElement("label");
+            left.className = "check-row";
+            const gCb = document.createElement("input");
+            gCb.type = "checkbox";
+            gCb.className = "game-mech-cb";
+            gCb.value = m.name;
+            gCb.checked = gameMechs.has(m.name);
+            left.append(gCb, document.createTextNode(`${m.name} (${m.count})`));
+
+            const right = document.createElement("label");
+            right.className = "check-row";
+            const fCb = document.createElement("input");
+            fCb.type = "checkbox";
+            fCb.className = "filter-mech-cb";
+            fCb.value = m.name;
+            fCb.checked = Boolean(m.show_in_filter);
+            right.append(fCb, document.createTextNode("Filter"));
+
+            row.append(left, right);
+            $("fMechList").appendChild(row);
+          });
+        }
+
+        $("drawerBackdrop").hidden = false;
+        $("editDrawer").hidden = false;
+      }
+
+      function closeDrawer() {
+        $("drawerBackdrop").hidden = true;
+        $("editDrawer").hidden = true;
+        appState.editingItem = null;
+      }
+
+      async function saveDrawer(clearOverride = false) {
+        const item = appState.editingItem;
+        if (!item) return;
+        const isGame = appState.editingKind === "game";
+
+        const expHidden = {};
+        $("fExpList").querySelectorAll("input[data-exp-id]").forEach((cb) => {
+          expHidden[cb.dataset.expId] = cb.checked;
+        });
+
+        const body = {
+          sleeved: $("fSleeved").value,
+          sleeve_notes: $("fSleeveNotes").value,
+          private_notes: $("fPrivateNotes").value,
+          hidden: $("fHidden").checked,
+          inv_location: $("fLocation").value,
+          clear_parent_override: clearOverride,
+        };
+
+        const overrideVal = $("fParentOverride").value.trim();
+        if (!clearOverride && overrideVal) {
+          body.parent_override_bgg_id = Number(overrideVal);
+        }
+
+        if (isGame) {
+          body.tier = $("fTier").value;
+          body.played = $("fPlayed").checked;
+          body.public_notes = $("fPublicNotes").value;
+          body.expansion_hidden = expHidden;
+          body.mechanics = Array.from($("fMechList").querySelectorAll(".game-mech-cb:checked")).map((cb) => cb.value);
+
+          const mechFlags = {};
+          $("fMechList").querySelectorAll(".filter-mech-cb").forEach((cb) => {
+            mechFlags[cb.value] = cb.checked;
+          });
+          await api("/api/mechanics", {
+            method: "PUT",
+            body: JSON.stringify({ flags: mechFlags }),
+          });
+        }
+
+        await api(`/api/games/${item.bgg_id}`, {
+          method: "PUT",
+          body: JSON.stringify(body),
+        });
+        toast("Saved changes", "ok");
+        closeDrawer();
+        await loadData();
+      }
+
+      function openMechModal() {
+        $("mechModalBody").innerHTML = "";
+        appState.mechanics.forEach((m) => {
+          const label = document.createElement("label");
+          label.className = "check-row";
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.value = m.name;
+          cb.checked = Boolean(m.show_in_filter);
+          label.append(cb, document.createTextNode(`${m.name} (${m.count})`));
+          $("mechModalBody").appendChild(label);
+        });
+        $("mechModalBackdrop").hidden = false;
+      }
+
+      async function saveMechModal() {
+        const flags = {};
+        $("mechModalBody").querySelectorAll("input[type='checkbox']").forEach((cb) => {
+          flags[cb.value] = cb.checked;
+        });
+        await api("/api/mechanics", {
+          method: "PUT",
+          body: JSON.stringify({ flags }),
+        });
+        toast("Updated mechanics filter flags", "ok");
+        $("mechModalBackdrop").hidden = true;
+        await loadData();
+      }
+
+      // Wire toolbar
+      $("quickFilters").addEventListener("click", (e) => {
+        const btn = e.target.closest(".qpill");
+        if (!btn) return;
+        document.querySelectorAll(".qpill").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        appState.filter = btn.dataset.filter;
+        renderView();
+      });
+
+      $("adminSearch").addEventListener("input", () => {
+        appState.search = $("adminSearch").value;
+        renderView();
+      });
+
+      $("gridModeBtn").addEventListener("click", () => {
+        appState.mode = "grid";
+        $("gridModeBtn").classList.add("active");
+        $("tableModeBtn").classList.remove("active");
+        renderView();
+      });
+
+      $("tableModeBtn").addEventListener("click", () => {
+        appState.mode = "table";
+        $("tableModeBtn").classList.add("active");
+        $("gridModeBtn").classList.remove("active");
+        renderView();
+      });
+
+      $("syncBtn").addEventListener("click", async () => {
+        $("syncBtn").disabled = true;
+        $("syncBtn").textContent = "Syncing…";
+        try {
+          const res = await api("/api/sync", { method: "POST", body: JSON.stringify({}) });
+          const s = res.summary;
+          toast(`Synced ${s.base_games} games, ${s.linked_expansions} expansions, ${s.images_downloaded} new images`, "ok");
+          await loadData();
+        } catch (err) {
+          toast(`Sync failed: ${err.message}`, "err");
+        } finally {
+          $("syncBtn").disabled = false;
+          $("syncBtn").textContent = "Sync from BGG";
+        }
+      });
+
+      $("previewBtn").addEventListener("click", async () => {
+        try {
+          const res = await api("/api/build-preview", { method: "POST" });
+          toast(`Built preview (${res.summary.public_games} public games)`, "ok");
+          window.open("/preview/", "_blank", "noopener");
+        } catch (err) {
+          toast(`Preview build failed: ${err.message}`, "err");
+        }
+      });
+
+      async function runPublish(dryRun) {
+        const btn = dryRun ? $("dryRunBtn") : $("publishBtn");
+        const orig = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = dryRun ? "Checking…" : "Publishing…";
+        try {
+          const res = await api("/api/publish", {
+            method: "POST",
+            body: JSON.stringify({ dry_run: dryRun }),
+          });
+          const count = res.result.public_games;
+          toast(dryRun ? `Dry run OK (${count} public games)` : `Published ${count} games to GCS!`, "ok");
+          await loadData();
+        } catch (err) {
+          toast(`Publish failed: ${err.message}`, "err");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      }
+
+      $("dryRunBtn").addEventListener("click", () => runPublish(true));
+      $("publishBtn").addEventListener("click", () => runPublish(false));
+      $("mechBtn").addEventListener("click", openMechModal);
+      $("closeMechModalBtn").addEventListener("click", () => { $("mechModalBackdrop").hidden = true; });
+      $("saveMechModalBtn").addEventListener("click", () => saveMechModal().catch((e) => toast(e.message, "err")));
+
+      $("closeDrawerBtn").addEventListener("click", closeDrawer);
+      $("cancelDrawerBtn").addEventListener("click", closeDrawer);
+      $("drawerBackdrop").addEventListener("click", closeDrawer);
+      $("saveDrawerBtn").addEventListener("click", () => saveDrawer(false).catch((e) => toast(e.message, "err")));
+      $("clearOverrideBtn").addEventListener("click", () => saveDrawer(true).catch((e) => toast(e.message, "err")));
+
+      loadData().catch((e) => toast(e.message, "err"));
+    })();
+  </script>
+</body>
+</html>

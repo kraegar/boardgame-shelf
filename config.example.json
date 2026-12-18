@@ -1,0 +1,10 @@
+{
+  "bgg_username": "YOUR_BGG_USERNAME",
+  "bgg_api_token": "",
+  "gcs_bucket": "gs://your-bucket-name",
+  "gcs_prefix": "boardgames/",
+  "site_url": "https://example.com/boardgames",
+  "site_title": "Board Game Collection",
+  "admin_host": "127.0.0.1",
+  "admin_port": 8000
+}
