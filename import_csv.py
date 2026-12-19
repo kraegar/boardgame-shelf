@@ -61,6 +61,12 @@ def _parse_publishers(raw: str | None) -> list[str]:
     return result
 
 
+def _extract_geek_rating(row: dict[str, Any]) -> float:
+    """Return 1-decimal BGG Geek Rating (baverage), falling back to raw average if 0."""
+    geek = _to_float_1dp(row.get("baverage"), 0.0)
+    return geek if geek > 0 else _to_float_1dp(row.get("average"), 0.0)
+
+
 def _derive_played(inv_location: str, numplays: int) -> bool:
     loc = inv_location.lower()
     if "opportunity" in loc:
@@ -169,8 +175,9 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
                 rec["max_playtime"] = _to_int(row.get("maxplaytime"), 0)
             if not rec.get("playing_time"):
                 rec["playing_time"] = _to_int(row.get("playingtime"), 0)
-            if not rec.get("bgg_rating"):
-                rec["bgg_rating"] = _to_float_1dp(row.get("average"), 0.0)
+            geek_rating = _extract_geek_rating(row)
+            if geek_rating > 0:
+                rec["bgg_rating"] = geek_rating
             if not rec.get("weight"):
                 rec["weight"] = _to_float_1dp(row.get("avgweight"), 0.0)
             if not rec.get("publishers") and csv_publishers:
@@ -197,7 +204,7 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
                     "min_playtime": _to_int(row.get("minplaytime"), 0),
                     "max_playtime": _to_int(row.get("maxplaytime"), 0),
                     "playing_time": _to_int(row.get("playingtime"), 0),
-                    "bgg_rating": _to_float_1dp(row.get("average"), 0.0),
+                    "bgg_rating": _extract_geek_rating(row),
                     "weight": _to_float_1dp(row.get("avgweight"), 0.0),
                     "publishers": csv_publishers,
                     "played": _derive_played(inv_location, numplays),
@@ -268,8 +275,9 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
                 exp_rec["max_playtime"] = _to_int(row.get("maxplaytime"), 0)
             if not exp_rec.get("playing_time"):
                 exp_rec["playing_time"] = _to_int(row.get("playingtime"), 0)
-            if not exp_rec.get("bgg_rating"):
-                exp_rec["bgg_rating"] = _to_float_1dp(row.get("average"), 0.0)
+            geek_rating = _extract_geek_rating(row)
+            if geek_rating > 0:
+                exp_rec["bgg_rating"] = geek_rating
             if not exp_rec.get("weight"):
                 exp_rec["weight"] = _to_float_1dp(row.get("avgweight"), 0.0)
             if not exp_rec.get("publishers") and csv_publishers:
@@ -295,7 +303,7 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
                     "min_playtime": _to_int(row.get("minplaytime"), 0),
                     "max_playtime": _to_int(row.get("maxplaytime"), 0),
                     "playing_time": _to_int(row.get("playingtime"), 0),
-                    "bgg_rating": _to_float_1dp(row.get("average"), 0.0),
+                    "bgg_rating": _extract_geek_rating(row),
                     "weight": _to_float_1dp(row.get("avgweight"), 0.0),
                     "publishers": csv_publishers,
                     "inv_location": inv_location,

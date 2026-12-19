@@ -205,9 +205,11 @@ def parse_thing_element(item_el: ET.Element) -> dict[str, Any]:
     if not image_url and thumb_el is not None and thumb_el.text:
         image_url = thumb_el.text.strip()
 
-    # Ratings & weight
+    # Ratings & weight (prefer Geek Rating / bayesaverage, falling back to raw average when 0)
     ratings_el = item_el.find("statistics/ratings")
-    bgg_rating = _float_attr_1dp(ratings_el.find("average") if ratings_el is not None else None)
+    bayes_rating = _float_attr_1dp(ratings_el.find("bayesaverage") if ratings_el is not None else None)
+    raw_rating = _float_attr_1dp(ratings_el.find("average") if ratings_el is not None else None)
+    bgg_rating = bayes_rating if bayes_rating > 0 else raw_rating
     weight = _float_attr_1dp(ratings_el.find("averageweight") if ratings_el is not None else None)
 
     # Best, recommended & not-recommended player counts from suggested_numplayers poll
