@@ -28,6 +28,7 @@ from storage import (
     default_expansion_record,
     default_game_record,
     ensure_directories,
+    has_unpublished_changes,
     load_config,
     load_designers_db,
     load_games_db,
@@ -136,6 +137,8 @@ def get_all_data() -> dict[str, Any]:
     cfg = load_config()
     return {
         "meta": db.get("meta", {}),
+        "has_unpublished_changes": has_unpublished_changes(db),
+        "last_publish": db.get("meta", {}).get("last_publish"),
         "games": db.get("games", []),
         "unlinked_expansions": db.get("unlinked_expansions", []),
         "collections": db.get("collections", []),
@@ -357,6 +360,64 @@ def update_game(bgg_id: int, payload: GameUpdatePayload) -> dict[str, Any]:
 
     save_games_db(db)
     return {"status": "ok", "item": target}
+
+
+@app.delete("/api/games/{bgg_id}")
+def delete_game(bgg_id: int) -> dict[str, Any]:
+    db = load_games_db()
+    games: list[dict[str, Any]] = db.get("games", [])
+    unlinked: list[dict[str, Any]] = db.get("unlinked_expansions", [])
+    collections: list[dict[str, Any]] = db.get("collections", [])
+
+    deleted_title: str | None = None
+    moved_expansions = 0
+
+    for idx, g in enumerate(games):
+        if int(g["bgg_id"]) == bgg_id:
+            deleted_title = str(g.get("title") or bgg_id)
+            nested = g.get("expansions", [])
+            for exp in nested:
+                exp["parent_override_bgg_id"] = None
+                unlinked.append(exp)
+                moved_expansions += 1
+            games.pop(idx)
+            for col in collections:
+                col["game_ids"] = [int(gid) for gid in col.get("game_ids", []) if int(gid) != bgg_id]
+                if col.get("cover_bgg_id") is not None and int(col["cover_bgg_id"]) == bgg_id:
+                    col["cover_bgg_id"] = None
+            break
+        for e_idx, exp in enumerate(g.get("expansions", [])):
+            if int(exp["bgg_id"]) == bgg_id:
+                deleted_title = str(exp.get("title") or bgg_id)
+                g["expansions"].pop(e_idx)
+                break
+        if deleted_title is not None:
+            break
+
+    if deleted_title is None:
+        for idx, exp in enumerate(unlinked):
+            if int(exp["bgg_id"]) == bgg_id:
+                deleted_title = str(exp.get("title") or bgg_id)
+                unlinked.pop(idx)
+                break
+
+    if deleted_title is None:
+        raise HTTPException(status_code=404, detail=f"Game or expansion {bgg_id} not found")
+
+    img_path = IMAGES_DIR / f"{bgg_id}.webp"
+    img_path.unlink(missing_ok=True)
+
+    save_games_db(db)
+    _recalculate_mechanic_counts(games)
+    _recalculate_publisher_counts(games)
+    _recalculate_designer_counts(games)
+
+    return {
+        "status": "ok",
+        "deleted_bgg_id": bgg_id,
+        "title": deleted_title,
+        "moved_expansions": moved_expansions,
+    }
 
 
 def _find_record_by_bgg_id(db: dict[str, Any], bgg_id: int) -> tuple[dict[str, Any] | None, str]:

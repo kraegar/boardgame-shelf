@@ -129,7 +129,7 @@ def publish_site(dry_run: bool = False, build_only: bool = False) -> dict[str, A
     if not dry_run:
         db = load_games_db()
         db.setdefault("meta", {})["last_publish"] = utc_now_iso()
-        save_games_db(db)
+        save_games_db(db, touch_modified=False)
 
     return {
         **build_summary,

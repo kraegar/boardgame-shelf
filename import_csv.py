@@ -118,10 +118,14 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
 
     games: list[dict[str, Any]] = []
     games_by_id: dict[int, dict[str, Any]] = {}
+    seen_ids: set[int] = set()
     sleeve_detected_count = 0
 
     for row in standalone_rows:
         bgg_id = _to_int(row.get("objectid"))
+        if bgg_id in seen_ids:
+            continue
+        seen_ids.add(bgg_id)
         title = (row.get("objectname") or row.get("originalname") or f"Game {bgg_id}").strip()
         inv_location = (row.get("invlocation") or "").strip()
         numplays = _to_int(row.get("numplays"), 0)
@@ -215,10 +219,14 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
     )
 
     unlinked_expansions: list[dict[str, Any]] = []
+    seen_exp_ids: set[int] = set()
     linked_count = 0
 
     for row in expansion_rows:
         bgg_id = _to_int(row.get("objectid"))
+        if bgg_id in seen_exp_ids or bgg_id in seen_ids:
+            continue
+        seen_exp_ids.add(bgg_id)
         title = (row.get("objectname") or row.get("originalname") or f"Expansion {bgg_id}").strip()
         inv_location = (row.get("invlocation") or "").strip()
         private_comment = (row.get("privatecomment") or "").strip()

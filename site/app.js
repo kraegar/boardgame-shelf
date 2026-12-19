@@ -15,40 +15,54 @@
     playedFilter: "",
     minRating: "",
     hasExpansions: false,
+    coopOnly: false,
     favoritesOnly: false,
+    groupByTier: false,
     mechanics: new Set(),
     sort: "rank",
     hideTitles: localStorage.getItem("hideTitles") === "1",
     activeGameId: null,
     activeCollectionId: null,
     parentCollection: null,
+    openedViaRandom: false,
+    favRankMap: new Map(),
+    siteMeta: { bgg_username: "", home_url: "https://landing.kraegar.com/", generated_at: "" },
   };
 
   const els = {
     topbarInner: document.querySelector(".topbar-inner"),
     filterBar: document.getElementById("filterBar"),
+    homeLink: document.getElementById("homeLink"),
     liveCount: document.getElementById("liveCount"),
+    statsBtn: document.getElementById("statsBtn"),
+    mobileStatsBtn: document.getElementById("mobileStatsBtn"),
     searchInput: document.getElementById("searchInput"),
     playerPills: Array.from(document.querySelectorAll(".pill[data-players]")),
     playerMode: document.getElementById("playerMode"),
     timeFilter: document.getElementById("timeFilter"),
     weightFilter: document.getElementById("weightFilter"),
+    quickPickBtn: document.getElementById("quickPickBtn"),
+    quickPickPopover: document.getElementById("quickPickPopover"),
+    quickPickResetBtn: document.getElementById("quickPickResetBtn"),
+    quickPickCount: document.getElementById("quickPickCount"),
+    quickPickRandomBtn: document.getElementById("quickPickRandomBtn"),
     publisherFilter: document.getElementById("publisherFilter"),
     designerFilter: document.getElementById("designerFilter"),
     playedFilter: document.getElementById("playedFilter"),
     minRatingFilter: document.getElementById("minRatingFilter"),
     hasExpToggle: document.getElementById("hasExpToggle"),
-    moreDropdownBtn: document.getElementById("moreDropdownBtn"),
-    moreCountBadge: document.getElementById("moreCountBadge"),
-    morePopover: document.getElementById("morePopover"),
-    clearMoreBtn: document.getElementById("clearMoreBtn"),
-    mechDropdownBtn: document.getElementById("mechDropdownBtn"),
-    mechCountBadge: document.getElementById("mechCountBadge"),
-    mechPopover: document.getElementById("mechPopover"),
+    coopOnlyToggle: document.getElementById("coopOnlyToggle"),
+    filtersDropdownBtn: document.getElementById("filtersDropdownBtn"),
+    filtersCountBadge: document.getElementById("filtersCountBadge"),
+    filtersPopover: document.getElementById("filtersPopover"),
+    clearFiltersPopoverBtn: document.getElementById("clearFiltersPopoverBtn"),
+    mechSection: document.getElementById("mechSection"),
+    mechSearchInput: document.getElementById("mechSearchInput"),
     mechList: document.getElementById("mechList"),
-    clearMechBtn: document.getElementById("clearMechBtn"),
     sortSelect: document.getElementById("sortSelect"),
     favToggleBtn: document.getElementById("favToggleBtn"),
+    gridViewBtn: document.getElementById("gridViewBtn"),
+    tierViewBtn: document.getElementById("tierViewBtn"),
     hideTitlesBtn: document.getElementById("hideTitlesBtn"),
     randomBtn: document.getElementById("randomBtn"),
     mobileRandomBtn: document.getElementById("mobileRandomBtn"),
@@ -57,6 +71,7 @@
     emptyResetBtn: document.getElementById("emptyResetBtn"),
     gameGrid: document.getElementById("gameGrid"),
     emptyState: document.getElementById("emptyState"),
+    siteFooter: document.getElementById("siteFooter"),
     mobileFilterBtn: document.getElementById("mobileFilterBtn"),
     mobileFilterBadge: document.getElementById("mobileFilterBadge"),
     mobileDrawer: document.getElementById("mobileDrawer"),
@@ -90,6 +105,11 @@
     modalExpansionsWrap: document.getElementById("modalExpansionsWrap"),
     modalExpansions: document.getElementById("modalExpansions"),
     modalBggLink: document.getElementById("modalBggLink"),
+    modalRollAgainBtn: document.getElementById("modalRollAgainBtn"),
+    modalCopyLinkBtn: document.getElementById("modalCopyLinkBtn"),
+    statsBackdrop: document.getElementById("statsBackdrop"),
+    statsCloseBtn: document.getElementById("statsCloseBtn"),
+    statsBody: document.getElementById("statsBody"),
   };
 
   function effectivePlaytime(game) {
@@ -132,7 +152,9 @@
     else if (state.playedFilter === "played") params.set("played", "1");
     if (state.minRating) params.set("rating", state.minRating);
     if (state.hasExpansions) params.set("exp", "1");
+    if (state.coopOnly) params.set("coop", "1");
     if (state.favoritesOnly) params.set("fav", "1");
+    if (state.groupByTier) params.set("view", "tiers");
     if (state.mechanics.size > 0) params.set("mech", Array.from(state.mechanics).join(","));
     if (state.sort && state.sort !== "rank") params.set("sort", state.sort);
     if (state.activeCollectionId) params.set("collection", String(state.activeCollectionId));
@@ -151,7 +173,9 @@
     state.search = params.get("q") || "";
     state.players = params.get("players") || null;
     state.playerMode = params.get("pmode") || (params.get("best") === "1" ? "best" : "any");
-    state.time = params.get("time") || "";
+    const legacyTimeMap = { quick: "30", medium: "60", long: "120", epic: "120+" };
+    const rawTime = params.get("time") || "";
+    state.time = legacyTimeMap[rawTime] || rawTime;
     state.weight = params.get("weight") || "";
     state.publisher = params.get("pub") || "";
     state.designer = params.get("des") || "";
@@ -160,7 +184,9 @@
     else state.playedFilter = "";
     state.minRating = params.get("rating") || "";
     state.hasExpansions = params.get("exp") === "1";
+    state.coopOnly = params.get("coop") === "1";
     state.favoritesOnly = params.get("fav") === "1";
+    state.groupByTier = params.get("view") === "tiers";
     state.sort = params.get("sort") || "rank";
     const mechRaw = params.get("mech") || "";
     state.mechanics = new Set(mechRaw ? mechRaw.split(",").filter(Boolean) : []);
@@ -184,6 +210,7 @@
   function syncControlsFromState() {
     els.searchInput.value = state.search;
     els.playerMode.value = state.playerMode;
+    els.playerMode.hidden = !state.players;
     els.timeFilter.value = state.time;
     els.weightFilter.value = state.weight;
     ensureSelectOption(els.publisherFilter, state.publisher);
@@ -193,10 +220,24 @@
     els.playedFilter.value = state.playedFilter;
     els.minRatingFilter.value = state.minRating;
     els.hasExpToggle.checked = state.hasExpansions;
+    els.coopOnlyToggle.checked = state.coopOnly;
     els.favToggleBtn.setAttribute("aria-pressed", String(state.favoritesOnly));
+    els.gridViewBtn.classList.toggle("active", !state.groupByTier);
+    els.gridViewBtn.setAttribute("aria-pressed", String(!state.groupByTier));
+    els.tierViewBtn.classList.toggle("active", state.groupByTier);
+    els.tierViewBtn.setAttribute("aria-pressed", String(state.groupByTier));
     els.sortSelect.value = state.sort;
     els.playerPills.forEach((pill) => {
       pill.classList.toggle("active", pill.dataset.players === state.players);
+    });
+    document.querySelectorAll("[data-qp-players]").forEach((btn) => {
+      btn.classList.toggle("active", (btn.dataset.qpPlayers || "") === (state.players || ""));
+    });
+    document.querySelectorAll("[data-qp-weight]").forEach((btn) => {
+      btn.classList.toggle("active", (btn.dataset.qpWeight || "") === state.weight);
+    });
+    document.querySelectorAll("[data-qp-time]").forEach((btn) => {
+      btn.classList.toggle("active", (btn.dataset.qpTime || "") === state.time);
     });
     els.mechList.querySelectorAll("input[type='checkbox']").forEach((cb) => {
       cb.checked = state.mechanics.has(cb.value);
@@ -220,6 +261,7 @@
     if (state.playedFilter) chips.push({ label: state.playedFilter === "unplayed" ? "Unplayed / Want to Table" : "Played", clear: () => { state.playedFilter = ""; } });
     if (state.minRating) chips.push({ label: `Rating ${state.minRating}+`, clear: () => { state.minRating = ""; } });
     if (state.hasExpansions) chips.push({ label: "Has Expansions", clear: () => { state.hasExpansions = false; } });
+    if (state.coopOnly) chips.push({ label: "Co-op", clear: () => { state.coopOnly = false; } });
     if (state.favoritesOnly) chips.push({ label: "★ Favorites", clear: () => { state.favoritesOnly = false; } });
     state.mechanics.forEach((m) => {
       chips.push({ label: m, clear: () => { state.mechanics.delete(m); } });
@@ -260,30 +302,37 @@
 
   function updateFilterBadges() {
     const mechCount = state.mechanics.size;
-    els.mechCountBadge.hidden = mechCount === 0;
-    els.mechCountBadge.textContent = String(mechCount);
+    let filtersCount = mechCount;
+    if (state.time) filtersCount++;
+    if (state.weight) filtersCount++;
+    if (state.designer) filtersCount++;
+    if (state.publisher) filtersCount++;
+    if (state.playedFilter) filtersCount++;
+    if (state.minRating) filtersCount++;
+    if (state.hasExpansions) filtersCount++;
+    if (state.coopOnly) filtersCount++;
+    els.filtersCountBadge.hidden = filtersCount === 0;
+    els.filtersCountBadge.textContent = String(filtersCount);
 
-    let moreCount = 0;
-    if (state.designer) moreCount++;
-    if (state.publisher) moreCount++;
-    if (state.playedFilter) moreCount++;
-    if (state.minRating) moreCount++;
-    if (state.hasExpansions) moreCount++;
-    els.moreCountBadge.hidden = moreCount === 0;
-    els.moreCountBadge.textContent = String(moreCount);
-
-    let activeCount = moreCount;
+    let activeCount = filtersCount;
     if (state.search) activeCount++;
     if (state.players) activeCount++;
     if (state.playerMode && state.playerMode !== "any") activeCount++;
-    if (state.time) activeCount++;
-    if (state.weight) activeCount++;
     if (state.favoritesOnly) activeCount++;
-    if (mechCount > 0) activeCount++;
 
     els.mobileFilterBadge.hidden = activeCount === 0;
     els.mobileFilterBadge.textContent = String(activeCount);
     els.clearAllBtn.hidden = activeCount === 0;
+  }
+
+  function isCoopGame(g) {
+    const checkOne = (item) => {
+      const mechs = item.mechanics || [];
+      if (mechs.some((m) => /co-?op|cooperative/i.test(m))) return true;
+      return /\bco-?op(?:erative)?\b/i.test(item.public_notes || "");
+    };
+    if (checkOne(g)) return true;
+    return (g.collection_games || []).some(checkOne);
   }
 
   function filterAndSort() {
@@ -320,10 +369,11 @@
 
       if (state.time) {
         const pt = effectivePlaytime(g);
-        if (state.time === "quick" && !(pt > 0 && pt <= 30)) return false;
-        if (state.time === "medium" && !(pt > 30 && pt <= 60)) return false;
-        if (state.time === "long" && !(pt > 60 && pt <= 120)) return false;
-        if (state.time === "epic" && !(pt > 120)) return false;
+        if (state.time === "30" && !(pt > 0 && pt <= 30)) return false;
+        if (state.time === "60" && !(pt > 0 && pt <= 60)) return false;
+        if (state.time === "90" && !(pt > 0 && pt <= 90)) return false;
+        if (state.time === "120" && !(pt > 0 && pt <= 120)) return false;
+        if (state.time === "120+" && !(pt > 120)) return false;
       }
 
       if (state.weight) {
@@ -339,6 +389,7 @@
       if (state.playedFilter === "unplayed" && g.played) return false;
       if (state.minRating && (g.bgg_rating || 0) < Number(state.minRating)) return false;
       if (state.hasExpansions && !(g.expansions && g.expansions.length > 0)) return false;
+      if (state.coopOnly && !isCoopGame(g)) return false;
 
       if (state.favoritesOnly && g.tier !== "Favorite") return false;
 
@@ -377,139 +428,202 @@
     state.filteredGames = list;
   }
 
-  function renderGrid() {
-    els.liveCount.textContent = `Showing ${state.filteredGames.length} of ${state.games.length}`;
-    els.gameGrid.innerHTML = "";
-    els.emptyState.hidden = state.filteredGames.length > 0;
+  function itemKey(item) {
+    return item.is_collection ? `col:${item.collection_id}` : `game:${item.bgg_id}`;
+  }
 
-    const frag = document.createDocumentFragment();
-    for (const game of state.filteredGames) {
-      const card = document.createElement("article");
-      card.className = "game-card";
-      card.tabIndex = 0;
-      if (game.is_collection) card.dataset.collectionId = game.collection_id;
-      else card.dataset.bggId = String(game.bgg_id);
+  function createGameCard(game) {
+    const card = document.createElement("article");
+    card.className = "game-card";
+    card.tabIndex = 0;
+    if (game.is_collection) card.dataset.collectionId = game.collection_id;
+    else card.dataset.bggId = String(game.bgg_id);
 
-      const frame = document.createElement("div");
-      frame.className = "cover-frame";
+    const frame = document.createElement("div");
+    frame.className = "cover-frame";
 
-      const fallback = document.createElement("div");
-      fallback.className = "art-fallback";
-      fallback.textContent = game.title;
-      fallback.hidden = true;
+    const fallback = document.createElement("div");
+    fallback.className = "art-fallback";
+    fallback.textContent = game.title;
+    fallback.hidden = true;
 
-      if (game.is_collection && game.cover_images && game.cover_images.length > 1) {
-        const mosaic = document.createElement("div");
-        mosaic.className = "cover-mosaic";
-        const tiles = game.cover_images.slice(0, 4);
-        let failedTiles = 0;
-        tiles.forEach((src) => {
-          const mImg = document.createElement("img");
-          mImg.src = src;
-          mImg.alt = game.title;
-          mImg.loading = "lazy";
-          mImg.addEventListener("error", () => {
-            mImg.hidden = true;
-            failedTiles++;
-            if (failedTiles >= tiles.length) {
-              mosaic.hidden = true;
-              fallback.hidden = false;
-            }
-          });
-          mosaic.appendChild(mImg);
+    if (game.is_collection && game.cover_images && game.cover_images.length > 1) {
+      const mosaic = document.createElement("div");
+      mosaic.className = "cover-mosaic";
+      const tiles = game.cover_images.slice(0, 4);
+      let failedTiles = 0;
+      tiles.forEach((src) => {
+        const mImg = document.createElement("img");
+        mImg.src = src;
+        mImg.alt = game.title;
+        mImg.loading = "lazy";
+        mImg.addEventListener("error", () => {
+          mImg.hidden = true;
+          failedTiles++;
+          if (failedTiles >= tiles.length) {
+            mosaic.hidden = true;
+            fallback.hidden = false;
+          }
         });
-        frame.appendChild(mosaic);
+        mosaic.appendChild(mImg);
+      });
+      frame.appendChild(mosaic);
+    } else {
+      const img = document.createElement("img");
+      img.src = game.image;
+      img.alt = game.title;
+      img.loading = "lazy";
+      img.addEventListener("error", () => {
+        img.hidden = true;
+        fallback.hidden = false;
+      });
+      frame.appendChild(img);
+    }
+
+    if (game.tier === "Favorite") {
+      const favRank = state.favRankMap.get(itemKey(game));
+      const favBadge = document.createElement("span");
+      if (favRank) {
+        favBadge.className = "fav-badge fav-rank-badge";
+        favBadge.textContent = `★ #${favRank}`;
+        favBadge.title = `Favorite #${favRank}`;
       } else {
-        const img = document.createElement("img");
-        img.src = game.image;
-        img.alt = game.title;
-        img.loading = "lazy";
-        img.addEventListener("error", () => {
-          img.hidden = true;
-          fallback.hidden = false;
-        });
-        frame.appendChild(img);
-      }
-
-      if (game.tier === "Favorite") {
-        const favBadge = document.createElement("span");
         favBadge.className = "fav-badge";
         favBadge.textContent = "★";
         favBadge.title = "Favorite";
-        frame.appendChild(favBadge);
       }
-
-      if (game.is_collection) {
-        const badge = document.createElement("span");
-        badge.className = "collection-badge";
-        badge.textContent = `${(game.collection_games || []).length} games`;
-        frame.appendChild(badge);
-      }
-
-      const peek = document.createElement("div");
-      peek.className = "quick-peek";
-      const peekBadges = [];
-      if (game.tier === "Favorite") peekBadges.push('<span class="peek-pill">★ Favorite</span>');
-      if (!game.played && game.want_to_table_rank && game.want_to_table_rank < 9999) {
-        peekBadges.push(`<span class="peek-pill">Want #${game.want_to_table_rank}</span>`);
-      }
-      if (!game.is_collection && game.expansions && game.expansions.length > 0) {
-        peekBadges.push(`<span class="peek-pill">+${game.expansions.length} exp</span>`);
-      }
-      const bestText = game.best_players && game.best_players.length ? ` (Best ${game.best_players.join(",")})` : "";
-      const wVal = game.weight || 0;
-      const wClass = wVal < 2.0 ? "weight-light" : wVal <= 3.2 ? "weight-med" : "weight-heavy";
-      const wPct = wVal ? Math.min(100, Math.round((wVal / 5) * 100)) : 0;
-      const mechs = game.mechanics || [];
-      const mechHtml = mechs.length
-        ? `<div class="peek-mechs">${mechs.slice(0, 2).map((m) => `<span class="peek-mech">${m}</span>`).join("")}${mechs.length > 2 ? `<span class="peek-mech">+${mechs.length - 2}</span>` : ""}</div>`
-        : "";
-      peek.innerHTML = `
-        ${peekBadges.length ? `<div class="peek-tags">${peekBadges.join("")}</div>` : ""}
-        <div class="peek-row"><span>Players</span><strong>${formatPlayers(game)}${bestText}</strong></div>
-        <div class="peek-row"><span>Time</span><strong>${formatPlaytime(game)}</strong></div>
-        <div class="peek-row"><span>Rating</span><strong>${game.bgg_rating ? game.bgg_rating.toFixed(1) : "—"}</strong></div>
-        <div class="peek-row"><span>Weight</span><strong>${wVal ? wVal.toFixed(1) : "—"}</strong></div>
-        ${wVal ? `<div class="weight-bar"><div class="weight-fill ${wClass}" style="width:${wPct}%"></div></div>` : ""}
-        ${mechHtml}
-      `;
-
-      frame.append(fallback, peek);
-
-      const titleEl = document.createElement("div");
-      titleEl.className = "card-title";
-      titleEl.textContent = game.title;
-
-      const metaParts = [];
-      const pStr = formatPlayers(game);
-      if (pStr !== "—") metaParts.push(`${pStr}p`);
-      const ptStr = formatPlaytime(game);
-      if (ptStr !== "—") metaParts.push(ptStr.replace(" min", "m"));
-      if (game.weight) metaParts.push(`⚖ ${game.weight.toFixed(1)}`);
-      const metaEl = document.createElement("div");
-      metaEl.className = "card-meta";
-      metaEl.textContent = metaParts.join(" · ");
-
-      card.append(frame, titleEl, metaEl);
-      const openItem = () => {
-        if (game.is_collection) openCollectionModal(game.collection_id);
-        else openModal(game.bgg_id);
-      };
-      card.addEventListener("click", openItem);
-      card.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openItem();
-        }
-      });
-
-      frag.appendChild(card);
+      frame.appendChild(favBadge);
     }
 
+    if (game.is_collection) {
+      const badge = document.createElement("span");
+      badge.className = "collection-badge";
+      badge.textContent = `${(game.collection_games || []).length} games`;
+      frame.appendChild(badge);
+    }
+
+    const peek = document.createElement("div");
+    peek.className = "quick-peek";
+    const peekBadges = [];
+    if (game.tier === "Favorite") {
+      const favRank = state.favRankMap.get(itemKey(game));
+      peekBadges.push(`<span class="peek-pill">${favRank ? `★ Favorite #${favRank}` : "★ Favorite"}</span>`);
+    }
+    if (!game.played && game.want_to_table_rank && game.want_to_table_rank < 9999) {
+      peekBadges.push(`<span class="peek-pill">Want #${game.want_to_table_rank}</span>`);
+    }
+    if (!game.is_collection && game.expansions && game.expansions.length > 0) {
+      peekBadges.push(`<span class="peek-pill">+${game.expansions.length} exp</span>`);
+    }
+    const bestText = game.best_players && game.best_players.length ? ` (Best ${game.best_players.join(",")})` : "";
+    const wVal = game.weight || 0;
+    const wClass = wVal < 2.0 ? "weight-light" : wVal <= 3.2 ? "weight-med" : "weight-heavy";
+    const wPct = wVal ? Math.min(100, Math.round((wVal / 5) * 100)) : 0;
+    const mechs = game.mechanics || [];
+    const mechHtml = mechs.length
+      ? `<div class="peek-mechs">${mechs.slice(0, 2).map((m) => `<span class="peek-mech">${m}</span>`).join("")}${mechs.length > 2 ? `<span class="peek-mech">+${mechs.length - 2}</span>` : ""}</div>`
+      : "";
+    peek.innerHTML = `
+      ${peekBadges.length ? `<div class="peek-tags">${peekBadges.join("")}</div>` : ""}
+      <div class="peek-row"><span>Players</span><strong>${formatPlayers(game)}${bestText}</strong></div>
+      <div class="peek-row"><span>Time</span><strong>${formatPlaytime(game)}</strong></div>
+      <div class="peek-row"><span>Rating</span><strong>${game.bgg_rating ? game.bgg_rating.toFixed(1) : "—"}</strong></div>
+      <div class="peek-row"><span>Weight</span><strong>${wVal ? wVal.toFixed(1) : "—"}</strong></div>
+      ${wVal ? `<div class="weight-bar"><div class="weight-fill ${wClass}" style="width:${wPct}%"></div></div>` : ""}
+      ${mechHtml}
+    `;
+
+    frame.append(fallback, peek);
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "card-title";
+    titleEl.textContent = game.title;
+
+    const metaParts = [];
+    const pStr = formatPlayers(game);
+    if (pStr !== "—") metaParts.push(`${pStr}p`);
+    const ptStr = formatPlaytime(game);
+    if (ptStr !== "—") metaParts.push(ptStr.replace(" min", "m"));
+    if (game.weight) metaParts.push(`⚖ ${game.weight.toFixed(1)}`);
+    const metaEl = document.createElement("div");
+    metaEl.className = "card-meta";
+    metaEl.textContent = metaParts.join(" · ");
+
+    card.append(frame, titleEl, metaEl);
+    const openItem = () => {
+      state.openedViaRandom = false;
+      if (game.is_collection) openCollectionModal(game.collection_id);
+      else openModal(game.bgg_id);
+    };
+    card.addEventListener("click", openItem);
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openItem();
+      }
+    });
+    return card;
+  }
+
+  const TIER_SECTIONS = [
+    { key: "Favorite", label: "★ Favorites" },
+    { key: "Always Happy to Play", label: "Always Happy to Play" },
+    { key: "Situational", label: "Situational" },
+    { key: "Unplayed / Unranked", label: "Unplayed / Unranked" },
+  ];
+
+  function renderGrid() {
+    els.liveCount.textContent = `Showing ${state.filteredGames.length} of ${state.games.length}`;
+    if (els.quickPickCount) {
+      els.quickPickCount.textContent = `${state.filteredGames.length} matching game${state.filteredGames.length === 1 ? "" : "s"}`;
+    }
+    els.gameGrid.innerHTML = "";
+    els.emptyState.hidden = state.filteredGames.length > 0;
+
+    if (!state.groupByTier) {
+      els.gameGrid.className = "game-grid";
+      const frag = document.createDocumentFragment();
+      for (const game of state.filteredGames) {
+        frag.appendChild(createGameCard(game));
+      }
+      els.gameGrid.appendChild(frag);
+      return;
+    }
+
+    els.gameGrid.className = "tier-sections";
+    const buckets = new Map(TIER_SECTIONS.map((t) => [t.key, []]));
+    for (const game of state.filteredGames) {
+      const tKey = buckets.has(game.tier) ? game.tier : "Unplayed / Unranked";
+      buckets.get(tKey).push(game);
+    }
+
+    const frag = document.createDocumentFragment();
+    for (const t of TIER_SECTIONS) {
+      const items = buckets.get(t.key) || [];
+      if (items.length === 0) continue;
+      const section = document.createElement("section");
+      section.className = "tier-section";
+      const header = document.createElement("div");
+      header.className = "tier-section-header";
+      const h2 = document.createElement("h2");
+      h2.className = "tier-section-title";
+      h2.textContent = t.label;
+      const cnt = document.createElement("span");
+      cnt.className = "tier-section-count";
+      cnt.textContent = String(items.length);
+      header.append(h2, cnt);
+
+      const grid = document.createElement("div");
+      grid.className = "game-grid";
+      items.forEach((g) => grid.appendChild(createGameCard(g)));
+      section.append(header, grid);
+      frag.appendChild(section);
+    }
     els.gameGrid.appendChild(frag);
   }
 
   function renderMechanicsMenu() {
+    els.mechSection.hidden = state.mechanicsFilter.length === 0;
     els.mechList.innerHTML = "";
     for (const mech of state.mechanicsFilter) {
       const label = document.createElement("label");
@@ -686,10 +800,19 @@
 
     els.modalExpansionsWrap.hidden = true;
     els.modalBggLink.hidden = true;
+    updateModalFooterButtons();
 
     els.spotlightBackdrop.hidden = false;
     document.body.classList.add("modal-open");
     syncHash();
+  }
+
+  function updateModalFooterButtons() {
+    const canRoll = state.filteredGames.length > 1;
+    els.modalRollAgainBtn.hidden = !canRoll;
+    els.modalRollAgainBtn.classList.toggle("btn-accent", state.openedViaRandom);
+    els.modalRollAgainBtn.classList.toggle("btn-secondary", !state.openedViaRandom);
+    els.modalCopyLinkBtn.textContent = "Copy Link";
   }
 
   function renderModalCredits(item) {
@@ -775,8 +898,12 @@
     els.modalExpansionsWrap.hidden = exps.length === 0;
     els.modalExpansions.innerHTML = "";
     exps.forEach((exp) => {
-      const card = document.createElement("div");
+      const card = document.createElement("a");
       card.className = "exp-card";
+      card.href = `https://boardgamegeek.com/boardgame/${exp.bgg_id}`;
+      card.target = "_blank";
+      card.rel = "noopener noreferrer";
+      card.title = `${exp.title} — View on BoardGameGeek`;
       const thumb = document.createElement("div");
       thumb.className = "exp-thumb";
       const img = document.createElement("img");
@@ -789,13 +916,14 @@
       thumb.appendChild(img);
       const t = document.createElement("div");
       t.className = "exp-title";
-      t.textContent = exp.title;
+      t.textContent = `${exp.title} ↗`;
       card.append(thumb, t);
       els.modalExpansions.appendChild(card);
     });
 
     els.modalBggLink.hidden = false;
     els.modalBggLink.href = `https://boardgamegeek.com/boardgame/${game.bgg_id}`;
+    updateModalFooterButtons();
     els.spotlightBackdrop.hidden = false;
     document.body.classList.add("modal-open");
     syncHash();
@@ -825,10 +953,20 @@
     else openModal(target.bgg_id);
   }
 
-  function pickRandomGame() {
+  function pickRandomGame(excludeCurrent = false) {
     if (state.filteredGames.length === 0) return;
-    const idx = Math.floor(Math.random() * state.filteredGames.length);
-    const target = state.filteredGames[idx];
+    let pool = state.filteredGames;
+    if (excludeCurrent && pool.length > 1 && (state.activeGameId || state.activeCollectionId)) {
+      const filteredPool = pool.filter((g) =>
+        state.activeCollectionId
+          ? !(g.is_collection && g.collection_id === state.activeCollectionId)
+          : !(!g.is_collection && g.bgg_id === state.activeGameId)
+      );
+      if (filteredPool.length > 0) pool = filteredPool;
+    }
+    const idx = Math.floor(Math.random() * pool.length);
+    const target = pool[idx];
+    state.openedViaRandom = true;
     if (target.is_collection) openCollectionModal(target.collection_id);
     else openModal(target.bgg_id);
   }
@@ -844,6 +982,7 @@
     state.playedFilter = "";
     state.minRating = "";
     state.hasExpansions = false;
+    state.coopOnly = false;
     state.favoritesOnly = false;
     state.mechanics.clear();
     state.sort = "rank";
@@ -937,21 +1076,119 @@
       onFiltersChanged();
     });
 
-    els.moreDropdownBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      els.mechPopover.hidden = true;
-      els.mechDropdownBtn.setAttribute("aria-expanded", "false");
-      const willOpen = els.morePopover.hidden;
-      els.morePopover.hidden = !willOpen;
-      els.moreDropdownBtn.setAttribute("aria-expanded", String(willOpen));
+    els.coopOnlyToggle.addEventListener("change", () => {
+      state.coopOnly = els.coopOnlyToggle.checked;
+      onFiltersChanged();
     });
 
-    els.clearMoreBtn.addEventListener("click", () => {
+    function closeAllPopovers() {
+      els.filtersPopover.hidden = true;
+      els.filtersDropdownBtn.setAttribute("aria-expanded", "false");
+      els.quickPickPopover.hidden = true;
+      els.quickPickBtn.setAttribute("aria-expanded", "false");
+    }
+
+    els.quickPickBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = els.quickPickPopover.hidden;
+      closeAllPopovers();
+      els.quickPickPopover.hidden = !willOpen;
+      els.quickPickBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+
+    els.quickPickResetBtn.addEventListener("click", () => {
+      state.players = null;
+      state.playerMode = "any";
+      state.weight = "";
+      state.time = "";
+      state.coopOnly = false;
+      state.playedFilter = "";
+      syncControlsFromState();
+      onFiltersChanged();
+    });
+
+    document.querySelectorAll(".qp-preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const preset = btn.dataset.preset;
+        state.players = null;
+        state.playerMode = "any";
+        state.weight = "";
+        state.time = "";
+        state.coopOnly = false;
+        state.playedFilter = "";
+        if (preset === "solo") {
+          state.players = "1";
+        } else if (preset === "2p_quick") {
+          state.players = "2";
+          state.playerMode = "rec";
+          state.time = "60";
+        } else if (preset === "light_filler") {
+          state.weight = "light";
+          state.time = "30";
+        } else if (preset === "coop") {
+          state.coopOnly = true;
+        } else if (preset === "heavy_night") {
+          state.weight = "heavy";
+        } else if (preset === "want_to_table") {
+          state.playedFilter = "unplayed";
+          state.sort = "want_to_table";
+        }
+        syncControlsFromState();
+        onFiltersChanged();
+      });
+    });
+
+    document.querySelectorAll("[data-qp-players]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const val = btn.dataset.qpPlayers || null;
+        state.players = state.players === val ? null : val;
+        syncControlsFromState();
+        onFiltersChanged();
+      });
+    });
+
+    document.querySelectorAll("[data-qp-weight]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const val = btn.dataset.qpWeight || "";
+        state.weight = state.weight === val ? "" : val;
+        syncControlsFromState();
+        onFiltersChanged();
+      });
+    });
+
+    document.querySelectorAll("[data-qp-time]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const val = btn.dataset.qpTime || "";
+        state.time = state.time === val ? "" : val;
+        syncControlsFromState();
+        onFiltersChanged();
+      });
+    });
+
+    els.quickPickRandomBtn.addEventListener("click", () => {
+      closeAllPopovers();
+      if (els.mobileDrawer.classList.contains("open")) closeMobileDrawer();
+      pickRandomGame(false);
+    });
+
+    els.filtersDropdownBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = els.filtersPopover.hidden;
+      closeAllPopovers();
+      els.filtersPopover.hidden = !willOpen;
+      els.filtersDropdownBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+
+    els.clearFiltersPopoverBtn.addEventListener("click", () => {
+      state.time = "";
+      state.weight = "";
       state.designer = "";
       state.publisher = "";
       state.playedFilter = "";
       state.minRating = "";
       state.hasExpansions = false;
+      state.coopOnly = false;
+      state.mechanics.clear();
       syncControlsFromState();
       onFiltersChanged();
     });
@@ -967,29 +1204,38 @@
       onFiltersChanged();
     });
 
-    els.mechDropdownBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      els.morePopover.hidden = true;
-      els.moreDropdownBtn.setAttribute("aria-expanded", "false");
-      const willOpen = els.mechPopover.hidden;
-      els.mechPopover.hidden = !willOpen;
-      els.mechDropdownBtn.setAttribute("aria-expanded", String(willOpen));
+    els.gridViewBtn.addEventListener("click", () => {
+      if (!state.groupByTier) return;
+      state.groupByTier = false;
+      syncControlsFromState();
+      renderGrid();
+      syncHash();
     });
 
-    els.clearMechBtn.addEventListener("click", () => {
-      state.mechanics.clear();
+    els.tierViewBtn.addEventListener("click", () => {
+      if (state.groupByTier) return;
+      state.groupByTier = true;
       syncControlsFromState();
-      onFiltersChanged();
+      renderGrid();
+      syncHash();
+    });
+
+    els.mechSearchInput.addEventListener("input", () => {
+      const q = els.mechSearchInput.value.trim().toLowerCase();
+      els.mechList.querySelectorAll(".mech-option").forEach((lbl) => {
+        const txt = lbl.textContent.toLowerCase();
+        lbl.hidden = Boolean(q && !txt.includes(q));
+      });
     });
 
     document.addEventListener("click", (e) => {
-      if (!els.mechPopover.hidden && !els.mechPopover.contains(e.target) && e.target !== els.mechDropdownBtn) {
-        els.mechPopover.hidden = true;
-        els.mechDropdownBtn.setAttribute("aria-expanded", "false");
+      if (!els.filtersPopover.hidden && !els.filtersPopover.contains(e.target) && e.target !== els.filtersDropdownBtn) {
+        els.filtersPopover.hidden = true;
+        els.filtersDropdownBtn.setAttribute("aria-expanded", "false");
       }
-      if (!els.morePopover.hidden && !els.morePopover.contains(e.target) && e.target !== els.moreDropdownBtn) {
-        els.morePopover.hidden = true;
-        els.moreDropdownBtn.setAttribute("aria-expanded", "false");
+      if (!els.quickPickPopover.hidden && !els.quickPickPopover.contains(e.target) && e.target !== els.quickPickBtn) {
+        els.quickPickPopover.hidden = true;
+        els.quickPickBtn.setAttribute("aria-expanded", "false");
       }
     });
 
@@ -999,8 +1245,24 @@
       applyHideTitlesUI();
     });
 
-    els.randomBtn.addEventListener("click", pickRandomGame);
-    els.mobileRandomBtn.addEventListener("click", pickRandomGame);
+    els.randomBtn.addEventListener("click", () => pickRandomGame(false));
+    els.mobileRandomBtn.addEventListener("click", () => pickRandomGame(false));
+    els.modalRollAgainBtn.addEventListener("click", () => pickRandomGame(true));
+    els.modalCopyLinkBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        els.modalCopyLinkBtn.textContent = "Copied!";
+        setTimeout(() => { els.modalCopyLinkBtn.textContent = "Copy Link"; }, 1800);
+      } catch {
+        els.modalCopyLinkBtn.textContent = "Copy URL from bar";
+      }
+    });
+    els.statsBtn.addEventListener("click", openStatsModal);
+    els.mobileStatsBtn.addEventListener("click", openStatsModal);
+    els.statsCloseBtn.addEventListener("click", closeStatsModal);
+    els.statsBackdrop.addEventListener("click", (e) => {
+      if (e.target === els.statsBackdrop) closeStatsModal();
+    });
     els.clearAllBtn.addEventListener("click", clearAllFilters);
     els.emptyResetBtn.addEventListener("click", clearAllFilters);
 
@@ -1024,6 +1286,10 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      if (!els.statsBackdrop.hidden && e.key === "Escape") {
+        closeStatsModal();
+        return;
+      }
       if (els.spotlightBackdrop.hidden) return;
       if (e.key === "Escape") closeModal();
       else if (e.key === "ArrowLeft") navigateModal(-1);
@@ -1041,6 +1307,139 @@
     });
   }
 
+  function openStatsModal() {
+    const allBaseGames = [];
+    let collectionCount = 0;
+    for (const item of state.games) {
+      if (item.is_collection) {
+        collectionCount++;
+        (item.collection_games || []).forEach((m) => allBaseGames.push(m));
+      } else {
+        allBaseGames.push(item);
+      }
+    }
+    const totalGames = allBaseGames.length;
+    const totalExps = allBaseGames.reduce((acc, g) => acc + (g.expansions ? g.expansions.length : 0), 0);
+    const playedCount = allBaseGames.filter((g) => g.played).length;
+    const playedPct = totalGames ? Math.round((playedCount / totalGames) * 100) : 0;
+
+    const ratings = allBaseGames.map((g) => g.bgg_rating || 0).filter((v) => v > 0);
+    const avgRating = ratings.length ? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1) : "—";
+    const weights = allBaseGames.map((g) => g.weight || 0).filter((v) => v > 0);
+    const avgWeight = weights.length ? (weights.reduce((a, b) => a + b, 0) / weights.length).toFixed(2) : "—";
+
+    const tierCounts = new Map(TIER_SECTIONS.map((t) => [t.key, 0]));
+    allBaseGames.forEach((g) => {
+      const k = tierCounts.has(g.tier) ? g.tier : "Unplayed / Unranked";
+      tierCounts.set(k, tierCounts.get(k) + 1);
+    });
+
+    let lightCount = 0;
+    let medCount = 0;
+    let heavyCount = 0;
+    allBaseGames.forEach((g) => {
+      const w = g.weight || 0;
+      if (!w) return;
+      if (w < 2.0) lightCount++;
+      else if (w <= 3.2) medCount++;
+      else heavyCount++;
+    });
+    const weightedTotal = lightCount + medCount + heavyCount;
+
+    const desCounts = new Map();
+    const pubCounts = new Map();
+    allBaseGames.forEach((g) => {
+      (g.designers || []).forEach((d) => desCounts.set(d, (desCounts.get(d) || 0) + 1));
+      (g.publishers || []).forEach((p) => pubCounts.set(p, (pubCounts.get(p) || 0) + 1));
+    });
+    const topDes = Array.from(desCounts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6);
+    const topPub = Array.from(pubCounts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6);
+
+    const barRow = (label, count, denom, fillCls = "") => {
+      const pct = denom ? Math.round((count / denom) * 100) : 0;
+      return `
+        <div class="stats-bar-row">
+          <div class="stats-bar-head"><span>${label}</span><strong>${count} (${pct}%)</strong></div>
+          <div class="stats-bar-track"><div class="stats-bar-fill ${fillCls}" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    };
+
+    els.statsBody.innerHTML = `
+      <div class="stats-kpis">
+        <div class="stat-box"><div class="stat-label">Base Games</div><div class="stat-value">${totalGames}</div></div>
+        <div class="stat-box"><div class="stat-label">Expansions</div><div class="stat-value">${totalExps}</div></div>
+        <div class="stat-box"><div class="stat-label">Collections</div><div class="stat-value">${collectionCount}</div></div>
+        <div class="stat-box"><div class="stat-label">Played</div><div class="stat-value">${playedCount} / ${totalGames} (${playedPct}%)</div></div>
+        <div class="stat-box"><div class="stat-label">Avg Rating</div><div class="stat-value">${avgRating}</div></div>
+        <div class="stat-box"><div class="stat-label">Avg Weight</div><div class="stat-value">${avgWeight} / 5</div></div>
+      </div>
+      <div class="stats-grid-2">
+        <div class="stats-panel">
+          <h3 class="section-label">By Tier</h3>
+          ${TIER_SECTIONS.map((t) => barRow(t.label, tierCounts.get(t.key) || 0, totalGames)).join("")}
+        </div>
+        <div class="stats-panel">
+          <h3 class="section-label">By Weight</h3>
+          ${barRow("Light (< 2.0)", lightCount, weightedTotal, "weight-light")}
+          ${barRow("Medium (2.0–3.2)", medCount, weightedTotal, "weight-med")}
+          ${barRow("Heavy (> 3.2)", heavyCount, weightedTotal, "weight-heavy")}
+        </div>
+      </div>
+      <div class="stats-grid-2">
+        <div class="stats-panel">
+          <h3 class="section-label">Top Designers (click to filter)</h3>
+          <div id="statsTopDes" class="mechanic-pills"></div>
+        </div>
+        <div class="stats-panel">
+          <h3 class="section-label">Top Publishers (click to filter)</h3>
+          <div id="statsTopPub" class="mechanic-pills"></div>
+        </div>
+      </div>
+    `;
+
+    const desWrap = document.getElementById("statsTopDes");
+    topDes.forEach(([name, count]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "credit-pill";
+      btn.textContent = `${name} (${count})`;
+      btn.addEventListener("click", () => {
+        state.designer = name;
+        closeStatsModal();
+        syncControlsFromState();
+        onFiltersChanged();
+      });
+      desWrap.appendChild(btn);
+    });
+
+    const pubWrap = document.getElementById("statsTopPub");
+    topPub.forEach(([name, count]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "credit-pill";
+      btn.textContent = `${name} (${count})`;
+      btn.addEventListener("click", () => {
+        state.publisher = name;
+        closeStatsModal();
+        syncControlsFromState();
+        onFiltersChanged();
+      });
+      pubWrap.appendChild(btn);
+    });
+
+    els.statsBackdrop.hidden = false;
+    document.body.classList.add("modal-open");
+  }
+
+  function closeStatsModal() {
+    if (els.statsBackdrop.hidden) return;
+    els.statsBackdrop.hidden = true;
+    if (els.spotlightBackdrop.hidden) {
+      document.body.classList.remove("modal-open");
+    }
+  }
+
   async function init() {
     applyHideTitlesUI();
     readHash();
@@ -1056,6 +1455,35 @@
         if (brandTitle) brandTitle.textContent = data.site_title;
       }
       state.games = data.games || [];
+      state.siteMeta = {
+        bgg_username: data.bgg_username || "",
+        home_url: data.home_url || "https://landing.kraegar.com/",
+        generated_at: data.generated_at || "",
+      };
+      if (els.homeLink && state.siteMeta.home_url) {
+        els.homeLink.href = state.siteMeta.home_url;
+      }
+      if (els.siteFooter) {
+        const parts = [];
+        if (state.siteMeta.generated_at) {
+          const dt = new Date(state.siteMeta.generated_at);
+          if (!Number.isNaN(dt.getTime())) {
+            parts.push(`<span>Updated ${dt.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}</span>`);
+          }
+        }
+        if (state.siteMeta.bgg_username) {
+          const u = encodeURIComponent(state.siteMeta.bgg_username);
+          parts.push(`<a href="https://boardgamegeek.com/user/${u}" target="_blank" rel="noopener noreferrer">BGG Profile (${state.siteMeta.bgg_username}) ↗</a>`);
+        }
+        if (parts.length) {
+          els.siteFooter.innerHTML = parts.join("");
+          els.siteFooter.hidden = false;
+        }
+      }
+      const rankedFavs = state.games
+        .filter((g) => g.tier === "Favorite" && (g.rank_order ?? 9999) < 1000)
+        .sort((a, b) => (a.rank_order - b.rank_order) || a.title.localeCompare(b.title));
+      state.favRankMap = new Map(rankedFavs.map((g, idx) => [itemKey(g), idx + 1]));
       state.mechanicsFilter = data.mechanics_filter || [];
       const rawPubFilter = data.publishers_filter || [];
       if (rawPubFilter.length > 0) {

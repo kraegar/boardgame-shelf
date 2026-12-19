@@ -93,6 +93,36 @@
       border-color: rgba(34, 197, 94, 0.45);
       color: #bbf7d0;
     }
+    .btn-warn-publish {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #fde68a;
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+    .btn-danger:hover {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.24);
+    }
+    .unsaved-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--warn);
+    }
+    .unpublished-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+    }
     .btn.active {
       background: rgba(99, 102, 241, 0.25);
       border-color: var(--accent);
@@ -528,6 +558,7 @@
       <div class="brand">
         <h1 id="adminBrandTitle">Board Game Shelf Admin</h1>
         <span id="statusSummary" class="meta-pill">Loading…</span>
+        <span id="unpublishedBadge" class="unpublished-pill" hidden>Unpublished changes</span>
       </div>
       <div class="btn-row">
         <button id="syncBtn" class="btn" type="button">Sync from BGG</button>
@@ -550,6 +581,7 @@
         <button class="qpill" data-filter="needs_sleeves" type="button">Needs Sleeves</button>
         <button class="qpill" data-filter="hidden" type="button">Hidden</button>
         <button class="qpill" data-filter="unlinked" type="button">Unlinked Exp</button>
+        <button id="notInBggPill" class="qpill" data-filter="not_in_bgg" type="button" hidden>Not in BGG</button>
         <input id="adminSearch" name="admin_search_q" class="search-input" type="search" autocomplete="off" data-lpignore="true" placeholder="Filter by title or notes…" />
       </div>
       <div class="btn-row">
@@ -694,7 +726,10 @@
       </div>
     </div>
     <div class="drawer-footer">
-      <button id="clearOverrideBtn" class="btn" type="button">Clear Parent Override</button>
+      <div class="btn-row">
+        <button id="deleteGameBtn" class="btn btn-danger" type="button">Delete</button>
+        <button id="clearOverrideBtn" class="btn" type="button">Clear Parent Override</button>
+      </div>
       <div class="btn-row">
         <button id="cancelDrawerBtn" class="btn" type="button">Cancel</button>
         <button id="saveDrawerBtn" class="btn btn-primary" type="button">Save Changes</button>
@@ -929,6 +964,8 @@
         config: {},
         tiers: [],
         sleeveStatuses: [],
+        hasUnpublishedChanges: false,
+        lastPublish: null,
         mode: "grid",
         filter: "all",
         search: "",
@@ -978,15 +1015,23 @@
         appState.config = data.config || {};
         appState.tiers = data.tiers || [];
         appState.sleeveStatuses = data.sleeve_statuses || [];
+        appState.hasUnpublishedChanges = Boolean(data.has_unpublished_changes);
+        appState.lastPublish = data.last_publish || null;
         renderSelectors();
         renderStatus();
         renderView();
       }
 
       function renderSelectors() {
+        const prevFTier = $("fTier").value;
+        const prevCTier = $("cTier").value;
+        const prevFSleeved = $("fSleeved").value;
         $("fTier").innerHTML = appState.tiers.map((t) => `<option value="${t}">${t}</option>`).join("");
         $("cTier").innerHTML = appState.tiers.map((t) => `<option value="${t}">${t}</option>`).join("");
         $("fSleeved").innerHTML = appState.sleeveStatuses.map((s) => `<option value="${s}">${s}</option>`).join("");
+        if (prevFTier && appState.tiers.includes(prevFTier)) $("fTier").value = prevFTier;
+        if (prevCTier && appState.tiers.includes(prevCTier)) $("cTier").value = prevCTier;
+        if (prevFSleeved && appState.sleeveStatuses.includes(prevFSleeved)) $("fSleeved").value = prevFSleeved;
         $("baseGameIds").innerHTML = appState.games
           .map((g) => `<option value="${g.bgg_id}">${g.title} (${g.bgg_id})</option>`)
           .join("");
@@ -998,9 +1043,27 @@
         const unplayed = appState.games.filter((g) => !g.played).length;
         const favCount = getFavoriteRankables().length;
         const colCount = appState.collections.length;
+        const notInBggCount = appState.games.filter((g) => g.in_bgg === false).length;
+        const notInBggPill = $("notInBggPill");
+        notInBggPill.hidden = notInBggCount === 0 && appState.filter !== "not_in_bgg";
+        notInBggPill.textContent = notInBggCount > 0 ? `Not in BGG (${notInBggCount})` : "Not in BGG";
         $("rankFavBtn").textContent = `Rank Favorites (${favCount})`;
         $("collectionsBtn").textContent = colCount ? `Collections (${colCount})` : "Collections";
         $("statusSummary").textContent = `${total} base games · ${favCount} favorites · ${unplayed} unplayed · ${hidden} hidden · ${appState.unlinked.length} unlinked exp`;
+        const pubBtn = $("publishBtn");
+        const dirty = Boolean(appState.hasUnpublishedChanges);
+        $("unpublishedBadge").hidden = !dirty;
+        if (dirty) {
+          pubBtn.classList.remove("btn-ok");
+          pubBtn.classList.add("btn-warn-publish");
+          pubBtn.innerHTML = 'Push to Cloud <span class="unsaved-dot" aria-hidden="true"></span>';
+          pubBtn.title = "You have unpublished local changes";
+        } else {
+          pubBtn.classList.remove("btn-warn-publish");
+          pubBtn.classList.add("btn-ok");
+          pubBtn.textContent = "Push to Cloud";
+          pubBtn.title = appState.lastPublish ? `Last published: ${appState.lastPublish}` : "";
+        }
       }
 
       function gameCollectionMap() {
@@ -1011,6 +1074,18 @@
           }
         }
         return map;
+      }
+
+      const EXEMPT_SLEEVE_STATUSES = new Set([
+        "Fully Sleeved",
+        "Do Not Plan to Sleeve",
+        "Does Not Need Sleeves",
+      ]);
+
+      function shortSleeveLabel(status) {
+        if (status === "Do Not Plan to Sleeve") return "Won't Sleeve";
+        if (status === "Does Not Need Sleeves") return "No Sleeves Needed";
+        return status || "Unprotected";
       }
 
       function getFilteredItems() {
@@ -1026,8 +1101,9 @@
           }
           if (appState.filter === "missing_notes") return !(g.public_notes || "").trim();
           if (appState.filter === "unplayed") return !g.played;
-          if (appState.filter === "needs_sleeves") return g.sleeved !== "Fully Sleeved";
+          if (appState.filter === "needs_sleeves") return !EXEMPT_SLEEVE_STATUSES.has(g.sleeved || "Unprotected");
           if (appState.filter === "hidden") return Boolean(g.hidden);
+          if (appState.filter === "not_in_bgg") return g.in_bgg === false;
           return true;
         });
         if (appState.filter === "unplayed") {
@@ -1200,9 +1276,19 @@
 
             const rank = document.createElement("span");
             rank.className = "rank-badge";
-            if (isUnlinked) rank.textContent = "EXP";
-            else if (isUnplayed) rank.textContent = item.want_to_table_rank && item.want_to_table_rank < 9999 ? `#${item.want_to_table_rank}` : "—";
-            else rank.textContent = item.rank_order === 9999 ? "—" : `#${item.rank_order}`;
+            if (isUnlinked) {
+              rank.textContent = "EXP";
+            } else if (isUnplayed) {
+              if (item.want_to_table_rank && item.want_to_table_rank < 9999) {
+                rank.textContent = `#${item.want_to_table_rank}`;
+              } else {
+                rank.hidden = true;
+              }
+            } else if (item.tier === "Favorite" && (item.rank_order ?? 9999) < 1000) {
+              rank.textContent = `#${item.rank_order}`;
+            } else {
+              rank.hidden = true;
+            }
 
             const thumb = document.createElement("div");
             thumb.className = "thumb-box";
@@ -1219,9 +1305,11 @@
               tags.innerHTML = `<span class="tag ok">Collection</span><span class="tag">${item.tier || "Unranked"}</span>`;
             } else if (!isUnlinked) {
               const colName = colMap.get(Number(item.bgg_id));
+              const sleeveStatus = item.sleeved || "Unprotected";
+              const sleeveCls = sleeveStatus === "Fully Sleeved" ? "ok" : "";
               tags.innerHTML = `
                 <span class="tag ${item.played ? "ok" : "warn"}">${item.played ? "Played" : "Unplayed"}</span>
-                <span class="tag">${item.sleeved || "Unprotected"}</span>
+                <span class="tag ${sleeveCls}">${shortSleeveLabel(sleeveStatus)}</span>
                 ${colName ? `<span class="tag">Col: ${colName}</span>` : ""}
               `;
             }
@@ -1287,7 +1375,7 @@
             const tr = document.createElement("tr");
             const colName = !isUnlinked ? colMap.get(Number(item.bgg_id)) : null;
             tr.innerHTML = `
-              <td>${isUnlinked ? "EXP" : item.rank_order === 9999 ? "—" : item.rank_order}</td>
+              <td>${isUnlinked ? "EXP" : (item.tier === "Favorite" && (item.rank_order ?? 9999) < 1000) ? `#${item.rank_order}` : "—"}</td>
               <td><strong>${item.title}</strong> <a href="https://boardgamegeek.com/boardgame/${item.bgg_id}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Open on BGG" style="color: var(--accent-hover); text-decoration: none; font-size: 12px;">↗</a>${colName ? ` <span class="tag">Col: ${colName}</span>` : ""}</td>
               <td>${item.tier || "—"}</td>
               <td>${isUnlinked ? "—" : item.played ? "Yes" : "No"}</td>
@@ -1364,7 +1452,7 @@
             card.className = `tier-card ${item.hidden ? "is-hidden" : ""}`;
             card.dataset.itemId = item.is_collection ? item.collection_id : String(item.bgg_id);
 
-            if (tierName !== "Unplayed / Unranked") {
+            if (tierName === "Favorite") {
               const badge = document.createElement("span");
               badge.className = "rank-badge";
               badge.textContent = `#${idx + 1}`;
@@ -2002,7 +2090,8 @@
           toast(`Publish failed: ${err.message}`, "err");
         } finally {
           btn.disabled = false;
-          btn.textContent = orig;
+          if (dryRun) btn.textContent = orig;
+          else renderStatus();
         }
       }
 
@@ -2333,6 +2422,25 @@
       $("drawerBackdrop").addEventListener("click", closeDrawer);
       $("saveDrawerBtn").addEventListener("click", () => saveDrawer(false).catch((e) => toast(e.message, "err")));
       $("clearOverrideBtn").addEventListener("click", () => saveDrawer(true).catch((e) => toast(e.message, "err")));
+      $("deleteGameBtn").addEventListener("click", async () => {
+        const item = appState.editingItem;
+        if (!item) return;
+        const expCount = (item.expansions || []).length;
+        const expNote = expCount > 0 ? `\n\n${expCount} linked expansion(s) will be moved to Unlinked Exp.` : "";
+        const ok = window.confirm(
+          `Delete "${item.title}" from your local shelf?${expNote}\n\n(Tip: also mark it unowned on BGG so future syncs don't re-add it.)`
+        );
+        if (!ok) return;
+        try {
+          const res = await api(`/api/games/${item.bgg_id}`, { method: "DELETE" });
+          closeDrawer();
+          const movedTxt = res.moved_expansions ? ` (${res.moved_expansions} exp moved to Unlinked Exp)` : "";
+          toast(`Deleted "${res.title}"${movedTxt}`, "ok");
+          await loadData();
+        } catch (err) {
+          toast(`Delete failed: ${err.message}`, "err");
+        }
+      });
 
       $("adminSearch").value = "";
       loadData().catch((e) => toast(e.message, "err"));

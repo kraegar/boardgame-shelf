@@ -34,6 +34,8 @@ SLEEVE_STATUSES = [
     "Unprotected",
     "Partial",
     "Fully Sleeved",
+    "Do Not Plan to Sleeve",
+    "Does Not Need Sleeves",
 ]
 
 PUBLIC_GAME_FIELDS = (
@@ -87,6 +89,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "gcs_bucket": "gs://landing.kraegar.com",
     "gcs_prefix": "boardgames/",
     "site_url": "https://landing.kraegar.com/boardgames",
+    "home_url": "https://landing.kraegar.com/",
     "site_title": "Board Game Collection",
     "admin_host": "127.0.0.1",
     "admin_port": 8000,
@@ -253,10 +256,45 @@ def load_games_db() -> dict[str, Any]:
     return data
 
 
-def save_games_db(db: dict[str, Any]) -> None:
+def save_games_db(db: dict[str, Any], touch_modified: bool = True) -> None:
     """Save data/games.json atomically."""
     ensure_directories()
+    if touch_modified:
+        db.setdefault("meta", {})["last_modified"] = utc_now_iso()
     save_json(GAMES_PATH, db)
+
+
+def has_unpublished_changes(db: dict[str, Any] | None = None) -> bool:
+    """Return True if local data/config/images changed since the last publish."""
+    if db is None:
+        db = load_games_db()
+    meta = db.get("meta", {})
+    last_publish = meta.get("last_publish")
+    if not last_publish:
+        return True
+    try:
+        last_publish_dt = datetime.fromisoformat(str(last_publish))
+    except ValueError:
+        return True
+
+    last_modified = meta.get("last_modified")
+    if last_modified:
+        try:
+            last_modified_dt = datetime.fromisoformat(str(last_modified))
+            if last_modified_dt > last_publish_dt:
+                return True
+        except ValueError:
+            return True
+
+    publish_ts = last_publish_dt.timestamp() + 2.0
+    for path in (MECHANICS_PATH, PUBLISHERS_PATH, DESIGNERS_PATH, CONFIG_PATH):
+        if path.exists() and path.stat().st_mtime > publish_ts:
+            return True
+    if IMAGES_DIR.exists():
+        for img_path in IMAGES_DIR.glob("*.webp"):
+            if img_path.stat().st_mtime > publish_ts:
+                return True
+    return False
 
 
 def load_mechanics_db() -> list[dict[str, Any]]:
@@ -472,6 +510,8 @@ def build_public_payload(
     return {
         "generated_at": utc_now_iso(),
         "site_title": cfg.get("site_title", "Board Game Collection"),
+        "bgg_username": cfg.get("bgg_username", ""),
+        "home_url": cfg.get("home_url", "https://landing.kraegar.com/"),
         "mechanics_filter": mechanics_filter,
         "publishers_filter": publishers_filter,
         "designers_filter": designers_filter,
