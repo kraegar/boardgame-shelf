@@ -5,7 +5,9 @@ Local-admin-to-static-site web application for managing a personal BoardGameGeek
 ## Quick Start (Easy Launch)
 
 1. Copy `config.example.json` to `config.json` and fill in your `bgg_username`, `site_title`, `gcs_bucket`, `gcs_prefix`, and (optionally) `bgg_api_token`.
-2. Double-click **`run_admin.bat`** or run **`.\run_admin.ps1`** in PowerShell.
+2. Launch the local admin:
+   - **Windows:** Double-click **`run_admin.bat`** or run **`.\run_admin.ps1`** in PowerShell.
+   - **Linux / macOS:** Run **`./run_admin.sh`** (`chmod +x run_admin.sh` if needed).
 
 The launcher automatically:
 1. Creates an isolated Python virtual environment in `.venv/` and installs `requirements.txt`.
