@@ -188,6 +188,9 @@
     state.favoritesOnly = params.get("fav") === "1";
     state.groupByTier = params.get("view") === "tiers";
     state.sort = params.get("sort") || "rank";
+    if (state.sort === "want_to_table" && !state.playedFilter) {
+      state.playedFilter = "unplayed";
+    }
     const mechRaw = params.get("mech") || "";
     state.mechanics = new Set(mechRaw ? mechRaw.split(",").filter(Boolean) : []);
     const gameParam = params.get("game");
@@ -258,7 +261,15 @@
     if (state.weight) chips.push({ label: `Weight: ${els.weightFilter.selectedOptions[0]?.textContent || state.weight}`, clear: () => { state.weight = ""; } });
     if (state.designer) chips.push({ label: `Designer: ${state.designer}`, clear: () => { state.designer = ""; } });
     if (state.publisher) chips.push({ label: `Publisher: ${state.publisher}`, clear: () => { state.publisher = ""; } });
-    if (state.playedFilter) chips.push({ label: state.playedFilter === "unplayed" ? "Unplayed / Want to Table" : "Played", clear: () => { state.playedFilter = ""; } });
+    if (state.playedFilter) {
+      chips.push({
+        label: state.playedFilter === "unplayed" ? "Unplayed / Want to Table" : "Played",
+        clear: () => {
+          state.playedFilter = "";
+          if (state.sort === "want_to_table") state.sort = "rank";
+        },
+      });
+    }
     if (state.minRating) chips.push({ label: `Rating ${state.minRating}+`, clear: () => { state.minRating = ""; } });
     if (state.hasExpansions) chips.push({ label: "Has Expansions", clear: () => { state.hasExpansions = false; } });
     if (state.coopOnly) chips.push({ label: "Co-op", clear: () => { state.coopOnly = false; } });
@@ -406,7 +417,7 @@
     list.sort((a, b) => {
       switch (state.sort) {
         case "want_to_table":
-          return (a.want_to_table_rank ?? 9999) - (b.want_to_table_rank ?? 9999) || a.title.localeCompare(b.title);
+          return (Number(Boolean(a.played)) - Number(Boolean(b.played))) || (a.want_to_table_rank ?? 9999) - (b.want_to_table_rank ?? 9999) || a.title.localeCompare(b.title);
         case "rating":
           return (b.bgg_rating || 0) - (a.bgg_rating || 0) || a.title.localeCompare(b.title);
         case "title":
@@ -1194,7 +1205,15 @@
     });
 
     els.sortSelect.addEventListener("change", () => {
+      const prevSort = state.sort;
       state.sort = els.sortSelect.value;
+      if (state.sort === "want_to_table") {
+        state.playedFilter = "unplayed";
+        syncControlsFromState();
+      } else if (prevSort === "want_to_table" && state.sort === "rank" && state.playedFilter === "unplayed") {
+        state.playedFilter = "";
+        syncControlsFromState();
+      }
       onFiltersChanged();
     });
 

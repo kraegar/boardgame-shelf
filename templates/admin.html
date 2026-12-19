@@ -1426,6 +1426,9 @@
           const lane = document.createElement("div");
           lane.className = "tier-lane";
           const laneItems = items.filter((g) => (g.tier || "Unplayed / Unranked") === tierName);
+          if (tierName === "Unplayed / Unranked") {
+            laneItems.sort((a, b) => (a.want_to_table_rank ?? 9999) - (b.want_to_table_rank ?? 9999) || a.title.localeCompare(b.title));
+          }
 
           const header = document.createElement("div");
           header.className = "tier-lane-header";
@@ -1457,6 +1460,11 @@
               badge.className = "rank-badge";
               badge.textContent = `#${idx + 1}`;
               card.appendChild(badge);
+            } else if (tierName === "Unplayed / Unranked" && !item.played && item.want_to_table_rank && item.want_to_table_rank < 9999) {
+              const badge = document.createElement("span");
+              badge.className = "rank-badge";
+              badge.textContent = `#${item.want_to_table_rank}`;
+              card.appendChild(badge);
             }
 
             const thumb = document.createElement("div");
@@ -1487,6 +1495,15 @@
                 const targetTier = evt.to.dataset.tier;
                 const order = parseOrderIds(evt.to);
                 try {
+                  if (evt.from === evt.to && targetTier === "Unplayed / Unranked") {
+                    await api("/api/reorder-unplayed", {
+                      method: "POST",
+                      body: JSON.stringify({ order }),
+                    });
+                    toast("Want-to-table order saved", "ok");
+                    await loadData();
+                    return;
+                  }
                   await api("/api/reorder-tier", {
                     method: "POST",
                     body: JSON.stringify({ tier: targetTier, order }),
