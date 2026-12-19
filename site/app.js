@@ -414,6 +414,13 @@
       return true;
     });
 
+    const TIER_ORDER = {
+      "Favorite": 0,
+      "Always Happy to Play": 1,
+      "Situational": 2,
+      "Unplayed / Unranked": 3,
+    };
+
     list.sort((a, b) => {
       switch (state.sort) {
         case "want_to_table":
@@ -432,7 +439,7 @@
           return (b.year_published || 0) - (a.year_published || 0) || a.title.localeCompare(b.title);
         case "rank":
         default:
-          return (a.rank_order ?? 9999) - (b.rank_order ?? 9999) || a.title.localeCompare(b.title);
+          return ((TIER_ORDER[a.tier] ?? 3) - (TIER_ORDER[b.tier] ?? 3)) || ((a.rank_order ?? 9999) - (b.rank_order ?? 9999)) || a.title.localeCompare(b.title);
       }
     });
 

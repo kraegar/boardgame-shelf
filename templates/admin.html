@@ -1152,8 +1152,14 @@
             members,
           });
         }
+        const TIER_ORDER = {
+          "Favorite": 0,
+          "Always Happy to Play": 1,
+          "Situational": 2,
+          "Unplayed / Unranked": 3,
+        };
         const combined = filteredGames.filter((g) => !groupedIds.has(Number(g.bgg_id))).concat(colItems);
-        combined.sort((a, b) => (a.rank_order ?? 9999) - (b.rank_order ?? 9999) || a.title.localeCompare(b.title));
+        combined.sort((a, b) => ((TIER_ORDER[a.tier] ?? 3) - (TIER_ORDER[b.tier] ?? 3)) || ((a.rank_order ?? 9999) - (b.rank_order ?? 9999)) || a.title.localeCompare(b.title));
         return combined;
       }
 
