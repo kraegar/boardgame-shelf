@@ -20,6 +20,7 @@
       --danger: #ef4444;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
       background: var(--bg);
@@ -191,6 +192,34 @@
       height: 100%;
       object-fit: contain;
     }
+    .admin-mosaic {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 3px;
+    }
+    .admin-mosaic img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #141419;
+      border-radius: 4px;
+    }
+    .col-pill-badge {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      z-index: 2;
+      background: rgba(99, 102, 241, 0.9);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
     .card-name {
       font-weight: 600;
       font-size: 13px;
@@ -215,6 +244,115 @@
     }
     .tag.ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
     .tag.warn { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+    .quick-tier-bar {
+      display: flex;
+      gap: 4px;
+      margin-top: auto;
+    }
+    .qt-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 3px 0;
+      font-size: 12px;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+    .qt-btn:hover { border-color: var(--accent); color: var(--text); }
+    .qt-btn.active-fav { background: rgba(99, 102, 241, 0.28); border-color: var(--accent); color: #e0e7ff; }
+    .qt-btn.active-happy { background: rgba(34, 197, 94, 0.2); border-color: rgba(34, 197, 94, 0.55); color: #bbf7d0; }
+    .qt-btn.active-sit { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+    .qt-btn.active-unp { background: rgba(161, 161, 170, 0.2); border-color: #71717a; color: #f4f4f5; }
+    /* Tier Board */
+    .tier-board {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .tier-lane {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .tier-lane-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+    .tier-lane-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .tier-lane-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+      gap: 10px;
+      min-height: 80px;
+    }
+    .tier-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: grab;
+      position: relative;
+    }
+    .tier-card:hover { border-color: var(--accent); }
+    .tier-card .thumb-box { aspect-ratio: 1 / 1; }
+    .tier-card .card-name { font-size: 11.5px; }
+    /* Pairwise Ranker Modal */
+    .ranker-arena {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 16px;
+      align-items: stretch;
+      padding: 18px;
+    }
+    .ranker-choice {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      color: var(--text);
+      font-family: inherit;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .ranker-choice:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .ranker-choice img {
+      width: 220px;
+      height: 220px;
+      object-fit: contain;
+      background: #0b0b0e;
+      border-radius: 8px;
+      padding: 6px;
+    }
+    .ranker-vs {
+      display: flex;
+      align-items: center;
+      font-weight: 800;
+      color: var(--muted);
+      font-size: 16px;
+    }
+    @media (max-width: 680px) {
+      .ranker-arena { grid-template-columns: 1fr; }
+      .ranker-vs { justify-content: center; }
+    }
     /* Table Mode */
     .table-wrap {
       overflow-x: auto;
@@ -394,7 +532,11 @@
       <div class="btn-row">
         <button id="syncBtn" class="btn" type="button">Sync from BGG</button>
         <button id="previewBtn" class="btn" type="button">Preview Site</button>
+        <button id="collectionsBtn" class="btn" type="button">Collections</button>
+        <button id="desBtn" class="btn" type="button">Designers</button>
+        <button id="pubBtn" class="btn" type="button">Publishers</button>
         <button id="mechBtn" class="btn" type="button">Mechanics</button>
+        <button id="settingsBtn" class="btn" type="button">Settings</button>
         <button id="dryRunBtn" class="btn" type="button">Dry Run</button>
         <button id="publishBtn" class="btn btn-ok" type="button">Push to Cloud</button>
       </div>
@@ -411,7 +553,9 @@
         <input id="adminSearch" class="search-input" type="search" placeholder="Filter by title or notes…" />
       </div>
       <div class="btn-row">
+        <button id="rankFavBtn" class="btn btn-primary" type="button">Rank Favorites</button>
         <button id="gridModeBtn" class="btn active" type="button">Grid Mode</button>
+        <button id="tierModeBtn" class="btn" type="button">Tier Board</button>
         <button id="tableModeBtn" class="btn" type="button">Table Mode</button>
       </div>
     </div>
@@ -419,18 +563,19 @@
 
   <main class="content">
     <div id="gridView" class="admin-grid"></div>
+    <div id="tierBoardView" class="tier-board" hidden></div>
     <div id="tableView" class="table-wrap" hidden>
       <table>
         <thead>
-          <tr>
-            <th>Rank</th>
-            <th>Title</th>
-            <th>Tier</th>
-            <th>Played</th>
-            <th>Sleeved</th>
-            <th>Location</th>
-            <th>Exp</th>
-            <th>Hidden</th>
+          <tr id="tableHeadRow">
+            <th data-col="rank" style="cursor: pointer;">Rank</th>
+            <th data-col="title" style="cursor: pointer;">Title</th>
+            <th data-col="tier" style="cursor: pointer;">Tier</th>
+            <th data-col="played" style="cursor: pointer;">Played</th>
+            <th data-col="sleeved" style="cursor: pointer;">Sleeved</th>
+            <th data-col="location" style="cursor: pointer;">Location</th>
+            <th data-col="exp" style="cursor: pointer;">Exp</th>
+            <th data-col="hidden" style="cursor: pointer;">Hidden</th>
           </tr>
         </thead>
         <tbody id="tableBody"></tbody>
@@ -449,6 +594,29 @@
       <button id="closeDrawerBtn" class="btn" type="button">✕</button>
     </div>
     <div class="drawer-body">
+      <div class="field">
+        <label>Cover Image (auto-resized to WebP)</label>
+        <div style="display: flex; gap: 12px; align-items: center;">
+          <div class="thumb-box" style="width: 84px; height: 84px; flex-shrink: 0; border: 1px solid var(--border);">
+            <img id="fCoverPreview" src="" alt="" />
+          </div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+            <div class="btn-row">
+              <label class="btn" style="cursor: pointer; margin: 0;">
+                Upload File
+                <input id="fCoverFile" type="file" accept="image/*" hidden />
+              </label>
+              <button id="fAllowBggCoverBtn" class="btn" type="button" hidden>Allow BGG Overwrite</button>
+              <span id="fCustomCoverTag" class="tag ok" hidden>Custom cover</span>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <input id="fCoverUrl" type="text" placeholder="Or paste image URL (https://...)" style="flex: 1;" />
+              <button id="fFetchCoverUrlBtn" class="btn" type="button">Fetch URL</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="two-col">
         <div class="field">
           <label for="fTier">Tier</label>
@@ -477,6 +645,11 @@
         <label class="check-row"><input id="fHidden" type="checkbox" /> <span>Hidden from public site</span></label>
       </div>
 
+      <label class="check-row">
+        <input id="fForceStandalone" type="checkbox" />
+        <span id="fForceStandaloneLabel">Promote to Standalone Game (overrides BGG expansion)</span>
+      </label>
+
       <div class="field">
         <label for="fPublicNotes">Public Notes (shown on public site)</label>
         <textarea id="fPublicNotes"></textarea>
@@ -492,6 +665,17 @@
         <textarea id="fPrivateNotes"></textarea>
       </div>
 
+      <div class="two-col">
+        <div class="field">
+          <label for="fDesigners">Designers (comma-separated)</label>
+          <input id="fDesigners" type="text" placeholder="e.g. Uwe Rosenberg, Cole Wehrle" />
+        </div>
+        <div class="field">
+          <label for="fPublishers">Publishers (comma-separated)</label>
+          <input id="fPublishers" type="text" placeholder="e.g. Devir, Czech Games Edition" />
+        </div>
+      </div>
+
       <div id="fExpWrap" class="field" hidden>
         <label>Expansions (check to hide from public site)</label>
         <div id="fExpList" class="sub-list"></div>
@@ -499,6 +683,10 @@
 
       <div id="fMechWrap" class="field">
         <label>Game Mechanics &amp; Public Filter Visibility</label>
+        <div style="display: flex; gap: 6px; margin-bottom: 4px;">
+          <input id="fAddMechInput" type="text" placeholder="Add mechanic manually…" style="flex: 1;" />
+          <button id="fAddMechBtn" class="btn" type="button">Add</button>
+        </div>
         <div id="fMechList" class="sub-list"></div>
       </div>
     </div>
@@ -526,6 +714,204 @@
     </div>
   </div>
 
+  <!-- Designers Modal -->
+  <div id="desModalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-box">
+      <div class="drawer-header">
+        <strong>Public Designers Filter Manager</strong>
+        <button id="closeDesModalBtn" class="btn" type="button">✕</button>
+      </div>
+      <div style="padding: 12px 16px 0;">
+        <input id="desModalSearch" class="search-input" type="search" placeholder="Search designers…" style="width: 100%;" />
+      </div>
+      <div id="desModalBody" class="modal-body"></div>
+      <div class="drawer-footer">
+        <span class="meta-pill">Checked designers appear in the public site's More Filters menu.</span>
+        <button id="saveDesModalBtn" class="btn btn-primary" type="button">Save Flags</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Publishers Modal -->
+  <div id="pubModalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-box">
+      <div class="drawer-header">
+        <strong>Public Publishers Filter Manager</strong>
+        <button id="closePubModalBtn" class="btn" type="button">✕</button>
+      </div>
+      <div style="padding: 12px 16px 0;">
+        <input id="pubModalSearch" class="search-input" type="search" placeholder="Search publishers…" style="width: 100%;" />
+      </div>
+      <div id="pubModalBody" class="modal-body"></div>
+      <div class="drawer-footer">
+        <span class="meta-pill">Checked publishers appear in the public site's filter dropdown.</span>
+        <button id="savePubModalBtn" class="btn btn-primary" type="button">Save Flags</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Collections Modal -->
+  <div id="colModalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-box" style="width: min(820px, 96vw);">
+      <div class="drawer-header">
+        <strong>Collections Manager</strong>
+        <div class="btn-row">
+          <button id="newColBtn" class="btn btn-primary" type="button">+ New Collection</button>
+          <button id="closeColModalBtn" class="btn" type="button">✕</button>
+        </div>
+      </div>
+      <div class="drawer-body" style="max-height: 72vh;">
+        <div id="colListBar" class="filter-pills"></div>
+        <div class="two-col">
+          <div class="field">
+            <label for="cTitle">Collection Title</label>
+            <input id="cTitle" type="text" placeholder="e.g. Tiny Epic Series" />
+          </div>
+          <div class="field">
+            <label for="cTier">Tier</label>
+            <select id="cTier"></select>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="cRank">Rank Order</label>
+            <input id="cRank" type="number" value="9999" />
+          </div>
+          <div class="field">
+            <label for="cCover">Cover Image</label>
+            <select id="cCover">
+              <option value="">Auto (2×2 Mosaic)</option>
+            </select>
+          </div>
+        </div>
+        <label class="check-row"><input id="cHidden" type="checkbox" /> <span>Hidden from public site</span></label>
+        <div class="two-col">
+          <div class="field">
+            <label for="cPublicNotes">Public Notes</label>
+            <textarea id="cPublicNotes"></textarea>
+          </div>
+          <div class="field">
+            <label for="cPrivateNotes">Private Notes</label>
+            <textarea id="cPrivateNotes"></textarea>
+          </div>
+        </div>
+        <div id="cMembersWrap" class="field" hidden>
+          <label>Games in this Collection (click Edit to open game &amp; its expansions)</label>
+          <div id="cMembersList" class="sub-list" style="max-height: 150px;"></div>
+        </div>
+        <div class="field">
+          <label>Select Member Games</label>
+          <input id="cGameSearch" class="search-input" type="search" placeholder="Filter games to include…" />
+          <div id="cGameList" class="sub-list" style="max-height: 180px;"></div>
+        </div>
+      </div>
+      <div class="drawer-footer">
+        <button id="deleteColBtn" class="btn" type="button" style="color: #fca5a5;">Delete Collection</button>
+        <div class="btn-row">
+          <button id="cancelColBtn" class="btn" type="button">Close</button>
+          <button id="saveColBtn" class="btn btn-primary" type="button">Save Collection</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pairwise Favorites Ranker Modal -->
+  <div id="rankerModalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-box" style="width: min(760px, 96vw);">
+      <div class="drawer-header">
+        <div>
+          <strong>Rank Favorites (Head-to-Head)</strong>
+          <div id="rankerSubtitle" class="meta-pill"></div>
+        </div>
+        <button id="closeRankerBtn" class="btn" type="button">✕</button>
+      </div>
+      <div id="rankerModeSelect" class="drawer-body">
+        <p class="meta-pill" style="font-size: 13px; margin: 0;">
+          Choose how to rank your <strong>Favorite</strong> games. Tip: press <strong>1</strong> / <strong>←</strong> for left, <strong>2</strong> / <strong>→</strong> for right.
+        </p>
+        <div class="btn-row">
+          <button id="startFullRankBtn" class="btn btn-primary" type="button">Full Bracket Rank (All Favorites)</button>
+          <button id="startInsertRankBtn" class="btn" type="button">Place New Favorites Only</button>
+        </div>
+      </div>
+      <div id="rankerDuelWrap" hidden>
+        <div class="ranker-arena">
+          <button id="rankerLeftBtn" class="ranker-choice" type="button">
+            <img id="rankerLeftImg" src="" alt="" />
+            <div id="rankerLeftFallback" class="meta-pill" hidden style="padding: 60px 12px; font-weight: 600;"></div>
+            <strong id="rankerLeftTitle"></strong>
+            <span id="rankerLeftMeta" class="meta-pill"></span>
+          </button>
+          <div class="ranker-vs">VS</div>
+          <button id="rankerRightBtn" class="ranker-choice" type="button">
+            <img id="rankerRightImg" src="" alt="" />
+            <div id="rankerRightFallback" class="meta-pill" hidden style="padding: 60px 12px; font-weight: 600;"></div>
+            <strong id="rankerRightTitle"></strong>
+            <span id="rankerRightMeta" class="meta-pill"></span>
+          </button>
+        </div>
+        <div class="drawer-footer">
+          <span id="rankerProgress" class="meta-pill"></span>
+          <div class="btn-row">
+            <button id="rankerUndoBtn" class="btn" type="button">Undo</button>
+            <button id="rankerRestartBtn" class="btn" type="button">Restart</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & CSV Import Modal -->
+  <div id="settingsModalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-box" style="width: min(560px, 95vw);">
+      <div class="drawer-header">
+        <strong>Settings &amp; Data Tools</strong>
+        <button id="closeSettingsModalBtn" class="btn" type="button">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="two-col">
+          <div class="field">
+            <label for="cfgSiteTitle">Site Title</label>
+            <input id="cfgSiteTitle" type="text" />
+          </div>
+          <div class="field">
+            <label for="cfgBggUser">BGG Username</label>
+            <input id="cfgBggUser" type="text" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfgBggToken">BGG API Bearer Token <span id="cfgTokenStatus" class="meta-pill"></span></label>
+          <input id="cfgBggToken" type="password" placeholder="Leave blank to keep existing token" />
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="cfgGcsBucket">GCS Bucket URI</label>
+            <input id="cfgGcsBucket" type="text" />
+          </div>
+          <div class="field">
+            <label for="cfgGcsPrefix">GCS Prefix</label>
+            <input id="cfgGcsPrefix" type="text" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfgSiteUrl">Public Site URL</label>
+          <input id="cfgSiteUrl" type="text" />
+        </div>
+        <div class="field" style="border-top: 1px solid var(--border); padding-top: 12px;">
+          <label>CSV Import</label>
+          <div class="btn-row">
+            <button id="importCsvBtn" class="btn" type="button">Re-import bgg_import.csv</button>
+            <span class="meta-pill">Preserves existing manual edits.</span>
+          </div>
+        </div>
+      </div>
+      <div class="drawer-footer">
+        <button id="cancelSettingsBtn" class="btn" type="button">Cancel</button>
+        <button id="saveSettingsBtn" class="btn btn-primary" type="button">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toastWrap" class="toast-wrap"></div>
 
   <script>
@@ -533,15 +919,25 @@
       const appState = {
         games: [],
         unlinked: [],
+        collections: [],
         mechanics: [],
+        publishers: [],
+        designers: [],
+        config: {},
         tiers: [],
         sleeveStatuses: [],
         mode: "grid",
         filter: "all",
         search: "",
+        tableSort: { col: "rank", dir: 1 },
         editingItem: null,
         editingKind: "game",
+        editingCollectionId: null,
+        selectedColGameIds: new Set(),
+        imageVersion: Date.now(),
         sortable: null,
+        tierSortables: [],
+        ranker: null,
       };
 
       const $ = (id) => document.getElementById(id);
@@ -572,7 +968,11 @@
         }
         appState.games = data.games || [];
         appState.unlinked = data.unlinked_expansions || [];
+        appState.collections = data.collections || [];
         appState.mechanics = data.mechanics || [];
+        appState.publishers = data.publishers || [];
+        appState.designers = data.designers || [];
+        appState.config = data.config || {};
         appState.tiers = data.tiers || [];
         appState.sleeveStatuses = data.sleeve_statuses || [];
         renderSelectors();
@@ -582,6 +982,7 @@
 
       function renderSelectors() {
         $("fTier").innerHTML = appState.tiers.map((t) => `<option value="${t}">${t}</option>`).join("");
+        $("cTier").innerHTML = appState.tiers.map((t) => `<option value="${t}">${t}</option>`).join("");
         $("fSleeved").innerHTML = appState.sleeveStatuses.map((s) => `<option value="${s}">${s}</option>`).join("");
         $("baseGameIds").innerHTML = appState.games
           .map((g) => `<option value="${g.bgg_id}">${g.title} (${g.bgg_id})</option>`)
@@ -592,7 +993,21 @@
         const total = appState.games.length;
         const hidden = appState.games.filter((g) => g.hidden).length;
         const unplayed = appState.games.filter((g) => !g.played).length;
-        $("statusSummary").textContent = `${total} base games · ${unplayed} unplayed · ${hidden} hidden · ${appState.unlinked.length} unlinked exp`;
+        const favCount = getFavoriteRankables().length;
+        const colCount = appState.collections.length;
+        $("rankFavBtn").textContent = `Rank Favorites (${favCount})`;
+        $("collectionsBtn").textContent = colCount ? `Collections (${colCount})` : "Collections";
+        $("statusSummary").textContent = `${total} base games · ${favCount} favorites · ${unplayed} unplayed · ${hidden} hidden · ${appState.unlinked.length} unlinked exp`;
+      }
+
+      function gameCollectionMap() {
+        const map = new Map();
+        for (const col of appState.collections) {
+          for (const gid of (col.game_ids || [])) {
+            map.set(Number(gid), col.title);
+          }
+        }
+        return map;
       }
 
       function getFilteredItems() {
@@ -601,7 +1016,7 @@
           return appState.unlinked.filter((e) => !q || e.title.toLowerCase().includes(q));
         }
         const q = appState.search.trim().toLowerCase();
-        return appState.games.filter((g) => {
+        const filtered = appState.games.filter((g) => {
           if (q) {
             const hay = `${g.title} ${g.public_notes || ""} ${g.private_notes || ""}`.toLowerCase();
             if (!hay.includes(q)) return false;
@@ -612,11 +1027,159 @@
           if (appState.filter === "hidden") return Boolean(g.hidden);
           return true;
         });
+        if (appState.filter === "unplayed") {
+          filtered.sort((a, b) => (a.want_to_table_rank ?? 9999) - (b.want_to_table_rank ?? 9999) || a.title.localeCompare(b.title));
+        }
+        return filtered;
+      }
+
+      function buildShelfItems(filteredGames) {
+        const isDefaultShelf = appState.filter === "all" && !appState.search.trim();
+        if (!isDefaultShelf || appState.mode === "table") {
+          return filteredGames;
+        }
+        const gameById = new Map(filteredGames.map((g) => [Number(g.bgg_id), g]));
+        const groupedIds = new Set();
+        const colItems = [];
+        for (const col of appState.collections) {
+          if (col.hidden) continue;
+          const members = [];
+          for (const rawId of (col.game_ids || [])) {
+            const g = gameById.get(Number(rawId));
+            if (g && !groupedIds.has(Number(rawId))) {
+              members.push(g);
+              groupedIds.add(Number(rawId));
+            }
+          }
+          if (members.length === 0) continue;
+          const coverMember = col.cover_bgg_id
+            ? members.find((m) => Number(m.bgg_id) === Number(col.cover_bgg_id))
+            : null;
+          const coverImages = coverMember
+            ? [coverMember.image]
+            : members.slice(0, 4).map((m) => m.image);
+          colItems.push({
+            is_collection: true,
+            _rawCol: col,
+            collection_id: col.id,
+            bgg_id: 0,
+            title: col.title,
+            image: coverMember ? coverMember.image : members[0].image,
+            cover_images: coverImages,
+            rank_order: col.rank_order ?? 9999,
+            tier: col.tier || "Unplayed / Unranked",
+            played: members.some((m) => m.played),
+            hidden: Boolean(col.hidden),
+            members,
+          });
+        }
+        const combined = filteredGames.filter((g) => !groupedIds.has(Number(g.bgg_id))).concat(colItems);
+        combined.sort((a, b) => (a.rank_order ?? 9999) - (b.rank_order ?? 9999) || a.title.localeCompare(b.title));
+        return combined;
+      }
+
+      function renderThumbContent(thumb, item) {
+        if (item.is_collection && item.cover_images && item.cover_images.length > 1) {
+          const mosaic = document.createElement("div");
+          mosaic.className = "admin-mosaic";
+          item.cover_images.slice(0, 4).forEach((src) => {
+            const mImg = document.createElement("img");
+            mImg.src = `/${src}?v=${appState.imageVersion}`;
+            mImg.alt = item.title;
+            mImg.loading = "lazy";
+            mImg.onerror = () => { mImg.hidden = true; };
+            mosaic.appendChild(mImg);
+          });
+          thumb.appendChild(mosaic);
+        } else {
+          const fallback = document.createElement("div");
+          fallback.className = "meta-pill";
+          fallback.textContent = item.title;
+          fallback.style.textAlign = "center";
+          fallback.style.padding = "8px";
+          fallback.hidden = true;
+          const img = document.createElement("img");
+          img.src = `/${item.image}?v=${appState.imageVersion}`;
+          img.alt = item.title;
+          img.loading = "lazy";
+          img.onerror = () => {
+            img.hidden = true;
+            fallback.hidden = false;
+          };
+          thumb.append(img, fallback);
+        }
+        if (item.is_collection) {
+          const badge = document.createElement("span");
+          badge.className = "col-pill-badge";
+          badge.textContent = `${item.members.length} games`;
+          thumb.appendChild(badge);
+        }
+      }
+
+      const TIER_BUTTONS = [
+        { tier: "Favorite", icon: "★", cls: "active-fav", title: "Favorite" },
+        { tier: "Always Happy to Play", icon: "♥", cls: "active-happy", title: "Always Happy to Play" },
+        { tier: "Situational", icon: "~", cls: "active-sit", title: "Situational" },
+        { tier: "Unplayed / Unranked", icon: "○", cls: "active-unp", title: "Unplayed / Unranked" },
+      ];
+
+      async function setQuickTier(item, newTier) {
+        if (item.is_collection) {
+          const col = item._rawCol;
+          await api(`/api/collections/${col.id}`, {
+            method: "PUT",
+            body: JSON.stringify({
+              title: col.title,
+              public_notes: col.public_notes || "",
+              private_notes: col.private_notes || "",
+              cover_bgg_id: col.cover_bgg_id ?? null,
+              rank_order: newTier === "Unplayed / Unranked" ? 9999 : (col.rank_order ?? 9999),
+              tier: newTier,
+              hidden: Boolean(col.hidden),
+              game_ids: col.game_ids || [],
+            }),
+          });
+        } else {
+          const body = { tier: newTier };
+          if (newTier === "Unplayed / Unranked") {
+            body.rank_order = 9999;
+          }
+          await api(`/api/games/${item.bgg_id}`, {
+            method: "PUT",
+            body: JSON.stringify(body),
+          });
+        }
+        toast(`${item.title} → ${newTier}`, "ok");
+        await loadData();
+      }
+
+      function destroySortables() {
+        if (appState.sortable) {
+          appState.sortable.destroy();
+          appState.sortable = null;
+        }
+        appState.tierSortables.forEach((s) => s.destroy());
+        appState.tierSortables = [];
       }
 
       function renderView() {
-        const items = getFilteredItems();
+        const filtered = getFilteredItems();
         const isUnlinked = appState.filter === "unlinked";
+        const isUnplayed = appState.filter === "unplayed";
+        const items = isUnlinked ? filtered : buildShelfItems(filtered);
+        const canDragGrid = !appState.search.trim() && isUnplayed;
+        const colMap = gameCollectionMap();
+        destroySortables();
+
+        if (appState.mode === "tier") {
+          $("gridView").hidden = true;
+          $("tableView").hidden = true;
+          $("tierBoardView").hidden = false;
+          renderTierBoard(items);
+          return;
+        }
+
+        $("tierBoardView").hidden = true;
 
         if (appState.mode === "grid") {
           $("gridView").hidden = false;
@@ -625,25 +1188,23 @@
           for (const item of items) {
             const card = document.createElement("div");
             card.className = `grid-card ${item.hidden ? "is-hidden" : ""}`;
-            card.dataset.bggId = String(item.bgg_id);
+            card.dataset.itemId = item.is_collection ? item.collection_id : String(item.bgg_id);
 
             const handle = document.createElement("span");
             handle.className = "drag-handle";
             handle.textContent = "⋮⋮";
-            handle.hidden = appState.filter !== "all" || Boolean(appState.search.trim());
+            handle.hidden = !canDragGrid;
 
             const rank = document.createElement("span");
             rank.className = "rank-badge";
-            rank.textContent = isUnlinked ? "EXP" : item.rank_order === 9999 ? "—" : `#${item.rank_order}`;
+            if (isUnlinked) rank.textContent = "EXP";
+            else if (isUnplayed) rank.textContent = item.want_to_table_rank && item.want_to_table_rank < 9999 ? `#${item.want_to_table_rank}` : "—";
+            else rank.textContent = item.rank_order === 9999 ? "—" : `#${item.rank_order}`;
 
             const thumb = document.createElement("div");
             thumb.className = "thumb-box";
-            const img = document.createElement("img");
-            img.src = `/${item.image}`;
-            img.alt = item.title;
-            img.loading = "lazy";
-            img.onerror = () => { img.hidden = true; };
-            thumb.appendChild(img);
+            thumb.style.position = "relative";
+            renderThumbContent(thumb, item);
 
             const name = document.createElement("div");
             name.className = "card-name";
@@ -651,30 +1212,80 @@
 
             const tags = document.createElement("div");
             tags.className = "card-tags";
-            if (!isUnlinked) {
+            if (item.is_collection) {
+              tags.innerHTML = `<span class="tag ok">Collection</span><span class="tag">${item.tier || "Unranked"}</span>`;
+            } else if (!isUnlinked) {
+              const colName = colMap.get(Number(item.bgg_id));
               tags.innerHTML = `
                 <span class="tag ${item.played ? "ok" : "warn"}">${item.played ? "Played" : "Unplayed"}</span>
                 <span class="tag">${item.sleeved || "Unprotected"}</span>
+                ${colName ? `<span class="tag">Col: ${colName}</span>` : ""}
               `;
             }
 
             card.append(handle, rank, thumb, name, tags);
+
+            if (!isUnlinked) {
+              const qtBar = document.createElement("div");
+              qtBar.className = "quick-tier-bar";
+              TIER_BUTTONS.forEach((tb) => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = `qt-btn ${item.tier === tb.tier ? tb.cls : ""}`;
+                b.title = tb.title;
+                b.textContent = tb.icon;
+                b.addEventListener("click", (e) => {
+                  e.stopPropagation();
+                  setQuickTier(item, tb.tier).catch((err) => toast(err.message, "err"));
+                });
+                qtBar.appendChild(b);
+              });
+              card.appendChild(qtBar);
+            }
+
             card.addEventListener("click", (e) => {
-              if (e.target.classList.contains("drag-handle")) return;
-              openDrawer(item, isUnlinked ? "unlinked_expansion" : "game");
+              if (e.target.classList.contains("drag-handle") || e.target.closest(".quick-tier-bar")) return;
+              if (item.is_collection) {
+                openCollectionsModal(item.collection_id);
+              } else {
+                openDrawer(item, isUnlinked ? "unlinked_expansion" : "game");
+              }
             });
             $("gridView").appendChild(card);
           }
-          initSortable();
+          initSortable(canDragGrid, isUnplayed);
         } else {
           $("gridView").hidden = true;
           $("tableView").hidden = false;
           $("tableBody").innerHTML = "";
-          for (const item of items) {
+          const sortedTable = [...items].sort((a, b) => {
+            const d = appState.tableSort.dir;
+            switch (appState.tableSort.col) {
+              case "title": return d * a.title.localeCompare(b.title);
+              case "tier": return d * String(a.tier || "").localeCompare(String(b.tier || ""));
+              case "played": return d * (Number(Boolean(a.played)) - Number(Boolean(b.played)));
+              case "sleeved": return d * String(a.sleeved || "").localeCompare(String(b.sleeved || ""));
+              case "location": return d * String(a.inv_location || "").localeCompare(String(b.inv_location || ""));
+              case "exp": return d * ((a.expansions || []).length - (b.expansions || []).length);
+              case "hidden": return d * (Number(Boolean(a.hidden)) - Number(Boolean(b.hidden)));
+              case "rank":
+              default:
+                return d * ((a.rank_order ?? 9999) - (b.rank_order ?? 9999)) || a.title.localeCompare(b.title);
+            }
+          });
+          document.querySelectorAll("#tableHeadRow th").forEach((th) => {
+            const baseLabel = th.dataset.label || th.textContent.replace(/ [▲▼]$/, "");
+            th.dataset.label = baseLabel;
+            th.textContent = th.dataset.col === appState.tableSort.col
+              ? `${baseLabel} ${appState.tableSort.dir === 1 ? "▲" : "▼"}`
+              : baseLabel;
+          });
+          for (const item of sortedTable) {
             const tr = document.createElement("tr");
+            const colName = !isUnlinked ? colMap.get(Number(item.bgg_id)) : null;
             tr.innerHTML = `
               <td>${isUnlinked ? "EXP" : item.rank_order === 9999 ? "—" : item.rank_order}</td>
-              <td><strong>${item.title}</strong></td>
+              <td><strong>${item.title}</strong>${colName ? ` <span class="tag">Col: ${colName}</span>` : ""}</td>
               <td>${item.tier || "—"}</td>
               <td>${isUnlinked ? "—" : item.played ? "Yes" : "No"}</td>
               <td>${item.sleeved || "Unprotected"}</td>
@@ -688,29 +1299,124 @@
         }
       }
 
-      function initSortable() {
-        if (appState.sortable) {
-          appState.sortable.destroy();
-          appState.sortable = null;
-        }
-        if (typeof Sortable === "undefined") return;
-        if (appState.filter !== "all" || appState.search.trim()) return;
+      function parseOrderIds(containerEl) {
+        return Array.from(containerEl.children).map((el) => {
+          const raw = el.dataset.itemId;
+          return /^\d+$/.test(raw) ? Number(raw) : raw;
+        });
+      }
+
+      function initSortable(canDragGrid, isUnplayed) {
+        if (typeof Sortable === "undefined" || !canDragGrid) return;
         appState.sortable = new Sortable($("gridView"), {
           handle: ".drag-handle",
           animation: 150,
           onEnd: async () => {
-            const order = Array.from($("gridView").children).map((el) => Number(el.dataset.bggId));
+            const order = parseOrderIds($("gridView"));
             try {
-              await api("/api/reorder", {
+              const endpoint = isUnplayed ? "/api/reorder-unplayed" : "/api/reorder";
+              await api(endpoint, {
                 method: "POST",
                 body: JSON.stringify({ order }),
               });
-              toast("Ranking order saved", "ok");
+              toast(isUnplayed ? "Want-to-table order saved" : "Ranking order saved", "ok");
               await loadData();
             } catch (err) {
               toast(err.message, "err");
             }
           },
+        });
+      }
+
+      function renderTierBoard(items) {
+        const container = $("tierBoardView");
+        container.innerHTML = "";
+        appState.tiers.forEach((tierName) => {
+          const lane = document.createElement("div");
+          lane.className = "tier-lane";
+          const laneItems = items.filter((g) => (g.tier || "Unplayed / Unranked") === tierName);
+
+          const header = document.createElement("div");
+          header.className = "tier-lane-header";
+          const title = document.createElement("div");
+          title.className = "tier-lane-title";
+          title.textContent = `${tierName} (${laneItems.length})`;
+          header.appendChild(title);
+
+          if (tierName === "Favorite") {
+            const rankBtn = document.createElement("button");
+            rankBtn.type = "button";
+            rankBtn.className = "btn btn-primary";
+            rankBtn.textContent = "Rank Favorites";
+            rankBtn.addEventListener("click", openRankerModal);
+            header.appendChild(rankBtn);
+          }
+
+          const grid = document.createElement("div");
+          grid.className = "tier-lane-grid";
+          grid.dataset.tier = tierName;
+
+          laneItems.forEach((item, idx) => {
+            const card = document.createElement("div");
+            card.className = `tier-card ${item.hidden ? "is-hidden" : ""}`;
+            card.dataset.itemId = item.is_collection ? item.collection_id : String(item.bgg_id);
+
+            if (tierName !== "Unplayed / Unranked") {
+              const badge = document.createElement("span");
+              badge.className = "rank-badge";
+              badge.textContent = `#${idx + 1}`;
+              card.appendChild(badge);
+            }
+
+            const thumb = document.createElement("div");
+            thumb.className = "thumb-box";
+            thumb.style.position = "relative";
+            renderThumbContent(thumb, item);
+
+            const name = document.createElement("div");
+            name.className = "card-name";
+            name.textContent = item.title;
+
+            card.append(thumb, name);
+            card.addEventListener("click", () => {
+              if (item.is_collection) openCollectionsModal(item.collection_id);
+              else openDrawer(item, "game");
+            });
+            grid.appendChild(card);
+          });
+
+          lane.append(header, grid);
+          container.appendChild(lane);
+
+          if (typeof Sortable !== "undefined") {
+            const s = new Sortable(grid, {
+              group: "tiers",
+              animation: 150,
+              onEnd: async (evt) => {
+                const targetTier = evt.to.dataset.tier;
+                const order = parseOrderIds(evt.to);
+                try {
+                  await api("/api/reorder-tier", {
+                    method: "POST",
+                    body: JSON.stringify({ tier: targetTier, order }),
+                  });
+                  if (evt.from !== evt.to) {
+                    const fromTier = evt.from.dataset.tier;
+                    const fromOrder = parseOrderIds(evt.from);
+                    await api("/api/reorder-tier", {
+                      method: "POST",
+                      body: JSON.stringify({ tier: fromTier, order: fromOrder }),
+                    });
+                  }
+                  toast(`Updated ${targetTier}`, "ok");
+                  await loadData();
+                } catch (err) {
+                  toast(err.message, "err");
+                }
+              },
+            });
+            appState.tierSortables.push(s);
+          }
         });
       }
 
@@ -721,6 +1427,13 @@
 
         $("drawerTitle").textContent = item.title;
         $("drawerSub").textContent = `BGG ID: ${item.bgg_id}`;
+        $("fCoverPreview").hidden = false;
+        $("fCoverPreview").src = `/${item.image}?v=${appState.imageVersion}`;
+        $("fCoverPreview").onerror = () => { $("fCoverPreview").hidden = true; };
+        $("fCoverFile").value = "";
+        $("fCoverUrl").value = "";
+        $("fCustomCoverTag").hidden = !item.custom_image;
+        $("fAllowBggCoverBtn").hidden = !item.custom_image;
         $("fTier").value = item.tier || "Unplayed / Unranked";
         $("fTier").disabled = !isGame;
         $("fSleeved").value = item.sleeved || "Unprotected";
@@ -729,23 +1442,68 @@
         $("fPlayed").checked = Boolean(item.played);
         $("fPlayed").disabled = !isGame;
         $("fHidden").checked = Boolean(item.hidden);
+        $("fForceStandalone").checked = Boolean(item.force_standalone);
+        $("fForceStandaloneLabel").textContent = isGame
+          ? "Forced Standalone (overrides BGG expansion)"
+          : "Promote to Standalone Game (overrides BGG expansion)";
         $("fPublicNotes").value = item.public_notes || "";
         $("fPublicNotes").disabled = !isGame;
         $("fSleeveNotes").value = item.sleeve_notes || "";
         $("fPrivateNotes").value = item.private_notes || "";
+        $("fDesigners").value = (item.designers || []).join(", ");
+        $("fPublishers").value = (item.publishers || []).join(", ");
 
         const exps = item.expansions || [];
         $("fExpWrap").hidden = !isGame || exps.length === 0;
         $("fExpList").innerHTML = "";
         exps.forEach((exp) => {
-          const row = document.createElement("label");
+          const row = document.createElement("div");
           row.className = "sub-item";
-          row.innerHTML = `<span>${exp.title}</span>`;
+          const titleSpan = document.createElement("span");
+          titleSpan.textContent = exp.title;
+          titleSpan.style.flex = "1";
+
+          const controls = document.createElement("div");
+          controls.className = "btn-row";
+
+          const hideLbl = document.createElement("label");
+          hideLbl.className = "check-row";
           const cb = document.createElement("input");
           cb.type = "checkbox";
           cb.checked = Boolean(exp.hidden);
           cb.dataset.expId = String(exp.bgg_id);
-          row.appendChild(cb);
+          hideLbl.append(cb, document.createTextNode("Hide"));
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn";
+          editBtn.style.padding = "2px 8px";
+          editBtn.style.fontSize = "11px";
+          editBtn.textContent = "Edit";
+          editBtn.addEventListener("click", () => openDrawer(exp, "expansion"));
+
+          const promoteBtn = document.createElement("button");
+          promoteBtn.type = "button";
+          promoteBtn.className = "btn";
+          promoteBtn.style.padding = "2px 8px";
+          promoteBtn.style.fontSize = "11px";
+          promoteBtn.textContent = "Promote";
+          promoteBtn.addEventListener("click", async () => {
+            try {
+              await api(`/api/games/${exp.bgg_id}`, {
+                method: "PUT",
+                body: JSON.stringify({ force_standalone: true }),
+              });
+              toast(`Promoted "${exp.title}" to standalone game`, "ok");
+              closeDrawer();
+              await loadData();
+            } catch (err) {
+              toast(err.message, "err");
+            }
+          });
+
+          controls.append(hideLbl, editBtn, promoteBtn);
+          row.append(titleSpan, controls);
           $("fExpList").appendChild(row);
         });
 
@@ -803,7 +1561,10 @@
           sleeved: $("fSleeved").value,
           sleeve_notes: $("fSleeveNotes").value,
           private_notes: $("fPrivateNotes").value,
+          designers: $("fDesigners").value.split(",").map((s) => s.trim()).filter(Boolean),
+          publishers: $("fPublishers").value.split(",").map((s) => s.trim()).filter(Boolean),
           hidden: $("fHidden").checked,
+          force_standalone: $("fForceStandalone").checked,
           inv_location: $("fLocation").value,
           clear_parent_override: clearOverride,
         };
@@ -836,6 +1597,80 @@
         });
         toast("Saved changes", "ok");
         closeDrawer();
+        await loadData();
+      }
+
+      function openDesModal() {
+        $("desModalSearch").value = "";
+        renderDesModalList();
+        $("desModalBackdrop").hidden = false;
+      }
+
+      function renderDesModalList() {
+        const q = $("desModalSearch").value.trim().toLowerCase();
+        $("desModalBody").innerHTML = "";
+        appState.designers
+          .filter((d) => !q || d.name.toLowerCase().includes(q))
+          .forEach((d) => {
+            const label = document.createElement("label");
+            label.className = "check-row";
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.value = d.name;
+            cb.checked = Boolean(d.show_in_filter);
+            label.append(cb, document.createTextNode(`${d.name} (${d.count})`));
+            $("desModalBody").appendChild(label);
+          });
+      }
+
+      async function saveDesModal() {
+        const flags = {};
+        $("desModalBody").querySelectorAll("input[type='checkbox']").forEach((cb) => {
+          flags[cb.value] = cb.checked;
+        });
+        await api("/api/designers", {
+          method: "PUT",
+          body: JSON.stringify({ flags }),
+        });
+        toast("Updated designers filter flags", "ok");
+        $("desModalBackdrop").hidden = true;
+        await loadData();
+      }
+
+      function openPubModal() {
+        $("pubModalSearch").value = "";
+        renderPubModalList();
+        $("pubModalBackdrop").hidden = false;
+      }
+
+      function renderPubModalList() {
+        const q = $("pubModalSearch").value.trim().toLowerCase();
+        $("pubModalBody").innerHTML = "";
+        appState.publishers
+          .filter((p) => !q || p.name.toLowerCase().includes(q))
+          .forEach((p) => {
+            const label = document.createElement("label");
+            label.className = "check-row";
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.value = p.name;
+            cb.checked = Boolean(p.show_in_filter);
+            label.append(cb, document.createTextNode(`${p.name} (${p.count})`));
+            $("pubModalBody").appendChild(label);
+          });
+      }
+
+      async function savePubModal() {
+        const flags = {};
+        $("pubModalBody").querySelectorAll("input[type='checkbox']").forEach((cb) => {
+          flags[cb.value] = cb.checked;
+        });
+        await api("/api/publishers", {
+          method: "PUT",
+          body: JSON.stringify({ flags }),
+        });
+        toast("Updated publishers filter flags", "ok");
+        $("pubModalBackdrop").hidden = true;
         await loadData();
       }
 
@@ -883,18 +1718,241 @@
         renderView();
       });
 
-      $("gridModeBtn").addEventListener("click", () => {
-        appState.mode = "grid";
-        $("gridModeBtn").classList.add("active");
-        $("tableModeBtn").classList.remove("active");
+      function setViewMode(mode) {
+        appState.mode = mode;
+        $("gridModeBtn").classList.toggle("active", mode === "grid");
+        $("tierModeBtn").classList.toggle("active", mode === "tier");
+        $("tableModeBtn").classList.toggle("active", mode === "table");
         renderView();
-      });
+      }
 
-      $("tableModeBtn").addEventListener("click", () => {
-        appState.mode = "table";
-        $("tableModeBtn").classList.add("active");
-        $("gridModeBtn").classList.remove("active");
-        renderView();
+      $("gridModeBtn").addEventListener("click", () => setViewMode("grid"));
+      $("tierModeBtn").addEventListener("click", () => setViewMode("tier"));
+      $("tableModeBtn").addEventListener("click", () => setViewMode("table"));
+
+      function getFavoriteRankables() {
+        const groupedIds = new Set();
+        const favCols = [];
+        for (const col of appState.collections) {
+          if (col.hidden) continue;
+          const members = (col.game_ids || [])
+            .map((gid) => appState.games.find((g) => Number(g.bgg_id) === Number(gid)))
+            .filter(Boolean);
+          if (members.length === 0) continue;
+          members.forEach((m) => groupedIds.add(Number(m.bgg_id)));
+          if (col.tier === "Favorite") {
+            const coverMember = col.cover_bgg_id
+              ? members.find((m) => Number(m.bgg_id) === Number(col.cover_bgg_id))
+              : null;
+            favCols.push({
+              is_collection: true,
+              collection_id: col.id,
+              bgg_id: 0,
+              title: `${col.title} (${members.length} games)`,
+              image: coverMember ? coverMember.image : members[0].image,
+              year_published: 0,
+              bgg_rating: 0,
+              rank_order: col.rank_order ?? 9999,
+            });
+          }
+        }
+        const favGames = appState.games.filter(
+          (g) => g.tier === "Favorite" && !groupedIds.has(Number(g.bgg_id))
+        );
+        return favGames.concat(favCols);
+      }
+
+      // Pairwise Favorites Ranker (Merge Sort + Binary Search Insert)
+      function openRankerModal() {
+        const favs = getFavoriteRankables();
+        if (favs.length < 2) {
+          toast("Mark at least 2 games/collections as Favorite first", "err");
+          return;
+        }
+        const rankedFavs = favs.filter((g) => (g.rank_order ?? 9999) < 1000);
+        const unrankedFavs = favs.filter((g) => (g.rank_order ?? 9999) >= 1000);
+        $("rankerSubtitle").textContent = `${favs.length} Favorites (${rankedFavs.length} ranked, ${unrankedFavs.length} unranked)`;
+        $("startInsertRankBtn").hidden = rankedFavs.length === 0 || unrankedFavs.length === 0;
+        $("startInsertRankBtn").textContent = `Place ${unrankedFavs.length} New Favorite${unrankedFavs.length === 1 ? "" : "s"}`;
+        $("rankerModeSelect").hidden = false;
+        $("rankerDuelWrap").hidden = true;
+        $("rankerModalBackdrop").hidden = false;
+      }
+
+      function initMergeRanker(items) {
+        // Bottom-up iterative merge sort state
+        const shuffled = [...items].sort((a, b) => (a.rank_order ?? 9999) - (b.rank_order ?? 9999));
+        const runs = shuffled.map((item) => [item]);
+        appState.ranker = {
+          mode: "merge",
+          runs,
+          nextRuns: [],
+          leftRun: null,
+          rightRun: null,
+          li: 0,
+          ri: 0,
+          merged: [],
+          comparisons: 0,
+          estTotal: Math.max(1, Math.round(items.length * Math.log2(items.length))),
+          history: [],
+        };
+        advanceMergeRanker();
+      }
+
+      function initInsertRanker(ranked, unranked) {
+        appState.ranker = {
+          mode: "insert",
+          sorted: [...ranked].sort((a, b) => (a.rank_order ?? 9999) - (b.rank_order ?? 9999)),
+          queue: [...unranked],
+          current: null,
+          lo: 0,
+          hi: 0,
+          mid: 0,
+          comparisons: 0,
+          estTotal: Math.max(1, unranked.length * Math.ceil(Math.log2(ranked.length + 1))),
+          history: [],
+        };
+        advanceInsertRanker();
+      }
+
+      function showDuel(leftGame, rightGame) {
+        $("rankerModeSelect").hidden = true;
+        $("rankerDuelWrap").hidden = false;
+        $("rankerLeftImg").hidden = false;
+        $("rankerLeftFallback").hidden = true;
+        $("rankerLeftFallback").textContent = leftGame.title;
+        $("rankerLeftImg").onerror = () => { $("rankerLeftImg").hidden = true; $("rankerLeftFallback").hidden = false; };
+        $("rankerLeftImg").src = `/${leftGame.image}?v=${appState.imageVersion}`;
+        $("rankerLeftTitle").textContent = leftGame.title;
+        $("rankerLeftMeta").textContent = `${leftGame.year_published || ""} · ${leftGame.bgg_rating ? leftGame.bgg_rating.toFixed(1) + "★" : ""}`;
+        $("rankerRightImg").hidden = false;
+        $("rankerRightFallback").hidden = true;
+        $("rankerRightFallback").textContent = rightGame.title;
+        $("rankerRightImg").onerror = () => { $("rankerRightImg").hidden = true; $("rankerRightFallback").hidden = false; };
+        $("rankerRightImg").src = `/${rightGame.image}?v=${appState.imageVersion}`;
+        $("rankerRightTitle").textContent = rightGame.title;
+        $("rankerRightMeta").textContent = `${rightGame.year_published || ""} · ${rightGame.bgg_rating ? rightGame.bgg_rating.toFixed(1) + "★" : ""}`;
+        const r = appState.ranker;
+        $("rankerProgress").textContent = `Comparison ${r.comparisons + 1} (est. ~${r.estTotal})`;
+        $("rankerUndoBtn").disabled = r.history.length === 0;
+      }
+
+      async function finishRanker(orderedGames) {
+        const order = orderedGames.map((g) => (g.is_collection ? g.collection_id : g.bgg_id));
+        await api("/api/reorder-tier", {
+          method: "POST",
+          body: JSON.stringify({ tier: "Favorite", order }),
+        });
+        $("rankerModalBackdrop").hidden = true;
+        appState.ranker = null;
+        toast(`Ranked ${order.length} Favorites!`, "ok");
+        await loadData();
+      }
+
+      function advanceMergeRanker() {
+        const r = appState.ranker;
+        while (true) {
+          if (r.leftRun && r.rightRun) {
+            if (r.li < r.leftRun.length && r.ri < r.rightRun.length) {
+              showDuel(r.leftRun[r.li], r.rightRun[r.ri]);
+              return;
+            }
+            while (r.li < r.leftRun.length) r.merged.push(r.leftRun[r.li++]);
+            while (r.ri < r.rightRun.length) r.merged.push(r.rightRun[r.ri++]);
+            r.nextRuns.push(r.merged);
+            r.leftRun = null;
+            r.rightRun = null;
+          }
+          if (r.runs.length >= 2) {
+            r.leftRun = r.runs.shift();
+            r.rightRun = r.runs.shift();
+            r.li = 0;
+            r.ri = 0;
+            r.merged = [];
+          } else {
+            if (r.runs.length === 1) r.nextRuns.push(r.runs.shift());
+            if (r.nextRuns.length === 1) {
+              finishRanker(r.nextRuns[0]).catch((e) => toast(e.message, "err"));
+              return;
+            }
+            r.runs = r.nextRuns;
+            r.nextRuns = [];
+          }
+        }
+      }
+
+      function advanceInsertRanker() {
+        const r = appState.ranker;
+        while (true) {
+          if (!r.current) {
+            if (r.queue.length === 0) {
+              finishRanker(r.sorted).catch((e) => toast(e.message, "err"));
+              return;
+            }
+            r.current = r.queue.shift();
+            r.lo = 0;
+            r.hi = r.sorted.length;
+          }
+          if (r.lo < r.hi) {
+            r.mid = Math.floor((r.lo + r.hi) / 2);
+            showDuel(r.current, r.sorted[r.mid]);
+            return;
+          }
+          r.sorted.splice(r.lo, 0, r.current);
+          r.current = null;
+        }
+      }
+
+      function pickRankerWinner(side) {
+        const r = appState.ranker;
+        if (!r) return;
+        const snapshot = JSON.stringify({ ...r, history: undefined });
+        r.history.push(snapshot);
+        r.comparisons += 1;
+        if (r.mode === "merge") {
+          if (side === "left") r.merged.push(r.leftRun[r.li++]);
+          else r.merged.push(r.rightRun[r.ri++]);
+          advanceMergeRanker();
+        } else {
+          if (side === "left") r.hi = r.mid;
+          else r.lo = r.mid + 1;
+          advanceInsertRanker();
+        }
+      }
+
+      function undoRankerStep() {
+        const r = appState.ranker;
+        if (!r || r.history.length === 0) return;
+        const prev = JSON.parse(r.history.pop());
+        prev.history = r.history;
+        appState.ranker = prev;
+        if (prev.mode === "merge") advanceMergeRanker();
+        else advanceInsertRanker();
+      }
+
+      $("rankFavBtn").addEventListener("click", openRankerModal);
+      $("closeRankerBtn").addEventListener("click", () => {
+        $("rankerModalBackdrop").hidden = true;
+        appState.ranker = null;
+      });
+      $("startFullRankBtn").addEventListener("click", () => {
+        initMergeRanker(getFavoriteRankables());
+      });
+      $("startInsertRankBtn").addEventListener("click", () => {
+        const favs = getFavoriteRankables();
+        initInsertRanker(
+          favs.filter((g) => (g.rank_order ?? 9999) < 1000),
+          favs.filter((g) => (g.rank_order ?? 9999) >= 1000)
+        );
+      });
+      $("rankerLeftBtn").addEventListener("click", () => pickRankerWinner("left"));
+      $("rankerRightBtn").addEventListener("click", () => pickRankerWinner("right"));
+      $("rankerUndoBtn").addEventListener("click", undoRankerStep);
+      $("rankerRestartBtn").addEventListener("click", openRankerModal);
+      document.addEventListener("keydown", (e) => {
+        if ($("rankerModalBackdrop").hidden || $("rankerDuelWrap").hidden) return;
+        if (e.key === "1" || e.key === "ArrowLeft") pickRankerWinner("left");
+        else if (e.key === "2" || e.key === "ArrowRight") pickRankerWinner("right");
       });
 
       $("syncBtn").addEventListener("click", async () => {
@@ -944,11 +2002,327 @@
         }
       }
 
+      function selectCollectionForEdit(col) {
+        appState.editingCollectionId = col ? col.id : null;
+        $("cTitle").value = col ? col.title : "";
+        $("cTier").value = col ? (col.tier || "Unplayed / Unranked") : "Unplayed / Unranked";
+        $("cRank").value = col ? (col.rank_order ?? 9999) : 9999;
+        $("cHidden").checked = col ? Boolean(col.hidden) : false;
+        $("cPublicNotes").value = col ? (col.public_notes || "") : "";
+        $("cPrivateNotes").value = col ? (col.private_notes || "") : "";
+        $("deleteColBtn").hidden = !col;
+        appState.selectedColGameIds = new Set(col ? (col.game_ids || []).map(Number) : []);
+        renderCollectionMembersList();
+        renderCollectionCoverOptions(col ? col.cover_bgg_id : null);
+        renderCollectionGameChecklist();
+        renderCollectionPills();
+      }
+
+      function renderCollectionMembersList() {
+        const members = appState.games.filter((g) => appState.selectedColGameIds.has(Number(g.bgg_id)));
+        $("cMembersWrap").hidden = members.length === 0;
+        $("cMembersList").innerHTML = "";
+        members.forEach((g) => {
+          const row = document.createElement("div");
+          row.className = "sub-item";
+          const title = document.createElement("span");
+          title.textContent = `${g.title}${(g.expansions || []).length ? ` (${g.expansions.length} exp)` : ""}`;
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn";
+          editBtn.style.padding = "2px 8px";
+          editBtn.style.fontSize = "11px";
+          editBtn.textContent = "Edit Game";
+          editBtn.addEventListener("click", () => {
+            $("colModalBackdrop").hidden = true;
+            openDrawer(g, "game");
+          });
+          row.append(title, editBtn);
+          $("cMembersList").appendChild(row);
+        });
+      }
+
+      function renderCollectionPills() {
+        $("colListBar").innerHTML = "";
+        appState.collections.forEach((col) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `qpill ${appState.editingCollectionId === col.id ? "active" : ""}`;
+          btn.textContent = `${col.title} (${(col.game_ids || []).length})`;
+          btn.addEventListener("click", () => selectCollectionForEdit(col));
+          $("colListBar").appendChild(btn);
+        });
+      }
+
+      function renderCollectionCoverOptions(selectedCoverId) {
+        const currentVal = selectedCoverId !== undefined ? selectedCoverId : $("cCover").value;
+        const opts = ['<option value="">Auto (2×2 Mosaic)</option>'];
+        appState.games
+          .filter((g) => appState.selectedColGameIds.has(Number(g.bgg_id)))
+          .forEach((g) => {
+            opts.push(`<option value="${g.bgg_id}">${g.title}</option>`);
+          });
+        $("cCover").innerHTML = opts.join("");
+        $("cCover").value = currentVal ? String(currentVal) : "";
+      }
+
+      function renderCollectionGameChecklist() {
+        const q = $("cGameSearch").value.trim().toLowerCase();
+        $("cGameList").innerHTML = "";
+        appState.games
+          .filter((g) => !q || g.title.toLowerCase().includes(q))
+          .forEach((g) => {
+            const bid = Number(g.bgg_id);
+            const row = document.createElement("label");
+            row.className = "sub-item";
+            const left = document.createElement("span");
+            left.className = "check-row";
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = appState.selectedColGameIds.has(bid);
+            cb.addEventListener("change", () => {
+              if (cb.checked) appState.selectedColGameIds.add(bid);
+              else appState.selectedColGameIds.delete(bid);
+              renderCollectionMembersList();
+              renderCollectionCoverOptions();
+            });
+            left.append(cb, document.createTextNode(g.title));
+            row.appendChild(left);
+            $("cGameList").appendChild(row);
+          });
+      }
+
+      function openCollectionsModal(targetColId = null) {
+        $("cGameSearch").value = "";
+        const target = (typeof targetColId === "string" && targetColId)
+          ? appState.collections.find((c) => c.id === targetColId)
+          : appState.collections[0];
+        selectCollectionForEdit(target || null);
+        $("colModalBackdrop").hidden = false;
+      }
+
+      async function saveCollection() {
+        const title = $("cTitle").value.trim();
+        if (!title) {
+          toast("Collection title is required", "err");
+          return;
+        }
+        const coverVal = $("cCover").value;
+        const payload = {
+          title,
+          tier: $("cTier").value,
+          rank_order: Number($("cRank").value) || 9999,
+          cover_bgg_id: coverVal ? Number(coverVal) : null,
+          hidden: $("cHidden").checked,
+          public_notes: $("cPublicNotes").value,
+          private_notes: $("cPrivateNotes").value,
+          game_ids: Array.from(appState.selectedColGameIds),
+        };
+        if (appState.editingCollectionId) {
+          const res = await api(`/api/collections/${appState.editingCollectionId}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+          });
+          appState.editingCollectionId = res.collection.id;
+        } else {
+          const res = await api("/api/collections", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          appState.editingCollectionId = res.collection.id;
+        }
+        toast("Saved collection", "ok");
+        await loadData();
+        const updated = appState.collections.find((c) => c.id === appState.editingCollectionId) || null;
+        selectCollectionForEdit(updated);
+      }
+
+      async function deleteCollection() {
+        if (!appState.editingCollectionId) return;
+        await api(`/api/collections/${appState.editingCollectionId}`, { method: "DELETE" });
+        toast("Deleted collection", "ok");
+        await loadData();
+        selectCollectionForEdit(appState.collections[0] || null);
+      }
+
       $("dryRunBtn").addEventListener("click", () => runPublish(true));
       $("publishBtn").addEventListener("click", () => runPublish(false));
+      $("collectionsBtn").addEventListener("click", openCollectionsModal);
+      $("newColBtn").addEventListener("click", () => selectCollectionForEdit(null));
+      $("closeColModalBtn").addEventListener("click", () => { $("colModalBackdrop").hidden = true; });
+      $("cancelColBtn").addEventListener("click", () => { $("colModalBackdrop").hidden = true; });
+      $("cGameSearch").addEventListener("input", renderCollectionGameChecklist);
+      $("saveColBtn").addEventListener("click", () => saveCollection().catch((e) => toast(e.message, "err")));
+      $("deleteColBtn").addEventListener("click", () => deleteCollection().catch((e) => toast(e.message, "err")));
       $("mechBtn").addEventListener("click", openMechModal);
+      $("desBtn").addEventListener("click", openDesModal);
+      $("desModalSearch").addEventListener("input", renderDesModalList);
+      $("closeDesModalBtn").addEventListener("click", () => { $("desModalBackdrop").hidden = true; });
+      $("saveDesModalBtn").addEventListener("click", () => saveDesModal().catch((e) => toast(e.message, "err")));
+      $("pubBtn").addEventListener("click", openPubModal);
+      $("pubModalSearch").addEventListener("input", renderPubModalList);
+      $("closePubModalBtn").addEventListener("click", () => { $("pubModalBackdrop").hidden = true; });
+      $("savePubModalBtn").addEventListener("click", () => savePubModal().catch((e) => toast(e.message, "err")));
       $("closeMechModalBtn").addEventListener("click", () => { $("mechModalBackdrop").hidden = true; });
       $("saveMechModalBtn").addEventListener("click", () => saveMechModal().catch((e) => toast(e.message, "err")));
+
+      // Sortable table headers
+      $("tableHeadRow").addEventListener("click", (e) => {
+        const th = e.target.closest("th[data-col]");
+        if (!th) return;
+        const col = th.dataset.col;
+        if (appState.tableSort.col === col) appState.tableSort.dir *= -1;
+        else { appState.tableSort.col = col; appState.tableSort.dir = 1; }
+        renderView();
+      });
+
+      // Manual mechanic add in Edit Drawer
+      $("fAddMechBtn").addEventListener("click", () => {
+        const name = $("fAddMechInput").value.trim();
+        if (!name || !appState.editingItem) return;
+        const item = appState.editingItem;
+        item.mechanics = item.mechanics || [];
+        if (!item.mechanics.includes(name)) item.mechanics.push(name);
+        if (!appState.mechanics.some((m) => m.name === name)) {
+          appState.mechanics.push({ name, count: 1, show_in_filter: true });
+        }
+        $("fAddMechInput").value = "";
+        const checkedSet = new Set(Array.from($("fMechList").querySelectorAll(".game-mech-cb:checked")).map((c) => c.value));
+        checkedSet.add(name);
+        item.mechanics = Array.from(checkedSet);
+        const curScroll = $("fMechList").scrollTop;
+        openDrawer(item, appState.editingKind);
+        $("fMechList").scrollTop = curScroll;
+      });
+
+      // Settings & CSV import modal
+      function openSettingsModal() {
+        const c = appState.config || {};
+        $("cfgSiteTitle").value = c.site_title || "";
+        $("cfgBggUser").value = c.bgg_username || "";
+        $("cfgBggToken").value = "";
+        $("cfgTokenStatus").textContent = c.has_bgg_token ? "(Token configured)" : "(No token set)";
+        $("cfgGcsBucket").value = c.gcs_bucket || "";
+        $("cfgGcsPrefix").value = c.gcs_prefix || "";
+        $("cfgSiteUrl").value = c.site_url || "";
+        $("settingsModalBackdrop").hidden = false;
+      }
+
+      $("settingsBtn").addEventListener("click", openSettingsModal);
+      $("closeSettingsModalBtn").addEventListener("click", () => { $("settingsModalBackdrop").hidden = true; });
+      $("cancelSettingsBtn").addEventListener("click", () => { $("settingsModalBackdrop").hidden = true; });
+      $("saveSettingsBtn").addEventListener("click", async () => {
+        try {
+          await api("/api/config", {
+            method: "PUT",
+            body: JSON.stringify({
+              site_title: $("cfgSiteTitle").value,
+              bgg_username: $("cfgBggUser").value,
+              bgg_api_token: $("cfgBggToken").value || null,
+              gcs_bucket: $("cfgGcsBucket").value,
+              gcs_prefix: $("cfgGcsPrefix").value,
+              site_url: $("cfgSiteUrl").value,
+            }),
+          });
+          toast("Saved settings", "ok");
+          $("settingsModalBackdrop").hidden = true;
+          await loadData();
+        } catch (err) {
+          toast(err.message, "err");
+        }
+      });
+
+      $("importCsvBtn").addEventListener("click", async () => {
+        try {
+          const res = await api("/api/import-csv", { method: "POST" });
+          const s = res.summary;
+          toast(`Imported ${s.standalone_games} games, ${s.total_expansions} expansions`, "ok");
+          $("settingsModalBackdrop").hidden = true;
+          await loadData();
+        } catch (err) {
+          toast(`CSV import failed: ${err.message}`, "err");
+        }
+      });
+
+      // Backdrop-click & Escape key to close any open modal or drawer
+      [
+        "mechModalBackdrop",
+        "pubModalBackdrop",
+        "desModalBackdrop",
+        "colModalBackdrop",
+        "rankerModalBackdrop",
+        "settingsModalBackdrop",
+      ].forEach((id) => {
+        $(id).addEventListener("click", (e) => {
+          if (e.target === $(id)) {
+            $(id).hidden = true;
+            if (id === "rankerModalBackdrop") appState.ranker = null;
+          }
+        });
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (!$("editDrawer").hidden) { closeDrawer(); return; }
+        ["rankerModalBackdrop", "settingsModalBackdrop", "colModalBackdrop", "desModalBackdrop", "pubModalBackdrop", "mechModalBackdrop"].forEach((id) => {
+          if (!$(id).hidden) {
+            $(id).hidden = true;
+            if (id === "rankerModalBackdrop") appState.ranker = null;
+          }
+        });
+      });
+
+      async function uploadCoverPayload(payload) {
+        const item = appState.editingItem;
+        if (!item) return;
+        const res = await api(`/api/games/${item.bgg_id}/image`, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        item.custom_image = true;
+        item.image = res.image;
+        appState.imageVersion = Date.now();
+        $("fCoverPreview").hidden = false;
+        $("fCoverPreview").src = `/${res.image}?v=${appState.imageVersion}`;
+        $("fCustomCoverTag").hidden = false;
+        $("fAllowBggCoverBtn").hidden = false;
+        toast(`Saved cover (${res.width}×${res.height} WebP)`, "ok");
+        await loadData();
+      }
+
+      $("fCoverFile").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          uploadCoverPayload({ image_data_url: String(reader.result || "") }).catch((err) => toast(err.message, "err"));
+        };
+        reader.readAsDataURL(file);
+      });
+
+      $("fFetchCoverUrlBtn").addEventListener("click", () => {
+        const url = $("fCoverUrl").value.trim();
+        if (!url) {
+          toast("Enter an image URL first", "err");
+          return;
+        }
+        uploadCoverPayload({ image_url: url }).catch((err) => toast(err.message, "err"));
+      });
+
+      $("fAllowBggCoverBtn").addEventListener("click", async () => {
+        const item = appState.editingItem;
+        if (!item) return;
+        try {
+          await api(`/api/games/${item.bgg_id}/image`, { method: "DELETE" });
+          item.custom_image = false;
+          $("fCustomCoverTag").hidden = true;
+          $("fAllowBggCoverBtn").hidden = true;
+          toast("Cleared custom cover protection", "ok");
+          await loadData();
+        } catch (err) {
+          toast(err.message, "err");
+        }
+      });
 
       $("closeDrawerBtn").addEventListener("click", closeDrawer);
       $("cancelDrawerBtn").addEventListener("click", closeDrawer);

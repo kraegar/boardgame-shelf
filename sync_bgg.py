@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import requests
-from PIL import Image
+from PIL import Image, ImageOps
 
 from storage import (
     IMAGES_DIR,
@@ -19,10 +19,14 @@ from storage import (
     default_expansion_record,
     default_game_record,
     load_config,
+    load_designers_db,
     load_games_db,
     load_mechanics_db,
+    load_publishers_db,
+    save_designers_db,
     save_games_db,
     save_mechanics_db,
+    save_publishers_db,
     utc_now_iso,
 )
 
@@ -206,8 +210,10 @@ def parse_thing_element(item_el: ET.Element) -> dict[str, Any]:
     bgg_rating = _float_attr_1dp(ratings_el.find("average") if ratings_el is not None else None)
     weight = _float_attr_1dp(ratings_el.find("averageweight") if ratings_el is not None else None)
 
-    # Best player counts from suggested_numplayers poll
+    # Best, recommended & not-recommended player counts from suggested_numplayers poll
     best_players: list[int] = []
+    recommended_players: list[int] = []
+    not_recommended_players: list[int] = []
     for poll_el in item_el.findall("poll"):
         if poll_el.attrib.get("name") != "suggested_numplayers":
             continue
@@ -225,10 +231,18 @@ def parse_thing_element(item_el: ET.Element) -> dict[str, Any]:
             not_rec_votes = votes.get("Not Recommended", 0)
             if best_votes > 0 and best_votes > rec_votes and best_votes > not_rec_votes:
                 best_players.append(num_p)
+            if (best_votes + rec_votes) > 0 and (best_votes + rec_votes) >= not_rec_votes:
+                recommended_players.append(num_p)
+            elif not_rec_votes > 0 and not_rec_votes > (best_votes + rec_votes):
+                not_recommended_players.append(num_p)
     best_players.sort()
+    recommended_players.sort()
+    not_recommended_players.sort()
 
-    # Mechanics & expansion parent links
+    # Mechanics, publishers, designers & expansion parent links
     mechanics: list[str] = []
+    publishers: list[str] = []
+    designers: list[str] = []
     parent_ids: list[int] = []
     for link_el in item_el.findall("link"):
         link_type = link_el.attrib.get("type")
@@ -236,6 +250,14 @@ def parse_thing_element(item_el: ET.Element) -> dict[str, Any]:
             mech_name = (link_el.attrib.get("value") or "").strip()
             if mech_name and mech_name not in mechanics:
                 mechanics.append(mech_name)
+        elif link_type == "boardgamepublisher":
+            pub_name = (link_el.attrib.get("value") or "").strip()
+            if pub_name and pub_name not in publishers:
+                publishers.append(pub_name)
+        elif link_type == "boardgamedesigner":
+            des_name = (link_el.attrib.get("value") or "").strip()
+            if des_name and des_name not in designers:
+                designers.append(des_name)
         elif link_type == "boardgameexpansion" and link_el.attrib.get("inbound") == "true":
             parent_str = link_el.attrib.get("id", "")
             if parent_str.isdigit():
@@ -250,16 +272,43 @@ def parse_thing_element(item_el: ET.Element) -> dict[str, Any]:
         "min_players": min_players,
         "max_players": max_players,
         "best_players": best_players,
+        "recommended_players": recommended_players,
+        "not_recommended_players": not_recommended_players,
         "min_playtime": min_playtime,
         "max_playtime": max_playtime,
         "playing_time": playing_time,
         "bgg_rating": bgg_rating,
         "weight": weight,
         "mechanics": mechanics,
+        "publishers": publishers,
+        "designers": designers,
         "image_url": image_url,
         "parent_ids": parent_ids,
         "is_expansion": is_expansion,
     }
+
+
+def save_resized_webp(
+    image_bytes: bytes,
+    bgg_id: int,
+    is_expansion: bool = False,
+) -> tuple[int, int]:
+    """Decode raw image bytes, auto-orient, resize with Pillow, and save as WebP."""
+    IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+    dest_path = IMAGES_DIR / f"{bgg_id}.webp"
+    max_width = EXPANSION_MAX_WIDTH if is_expansion else BASE_MAX_WIDTH
+    with Image.open(io.BytesIO(image_bytes)) as img:
+        img = ImageOps.exif_transpose(img)
+        if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+            img = img.convert("RGBA")
+        else:
+            img = img.convert("RGB")
+        if img.width > max_width:
+            ratio = max_width / float(img.width)
+            new_height = max(1, int(round(img.height * ratio)))
+            img = img.resize((max_width, new_height), Image.Resampling.LANCZOS)
+        img.save(dest_path, format="WEBP", quality=84, method=6)
+        return img.width, img.height
 
 
 def download_and_resize_image(
@@ -279,18 +328,7 @@ def download_and_resize_image(
 
     resp = session.get(image_url, timeout=30)
     resp.raise_for_status()
-
-    max_width = EXPANSION_MAX_WIDTH if is_expansion else BASE_MAX_WIDTH
-    with Image.open(io.BytesIO(resp.content)) as img:
-        if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
-            img = img.convert("RGBA")
-        else:
-            img = img.convert("RGB")
-        if img.width > max_width:
-            ratio = max_width / float(img.width)
-            new_height = max(1, int(round(img.height * ratio)))
-            img = img.resize((max_width, new_height), Image.Resampling.LANCZOS)
-        img.save(dest_path, format="WEBP", quality=84, method=6)
+    save_resized_webp(resp.content, bgg_id, is_expansion=is_expansion)
     return True
 
 
@@ -305,25 +343,42 @@ def _flatten_existing_records(db: dict[str, Any]) -> dict[int, dict[str, Any]]:
     return by_id
 
 
-def _update_mechanics(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    existing_mechs = {m["name"]: bool(m.get("show_in_filter", False)) for m in load_mechanics_db()}
+def _update_tagged_list(
+    games: list[dict[str, Any]],
+    field_name: str,
+    existing_items: list[dict[str, Any]],
+    save_fn: Any,
+    min_default_count: int = 3,
+) -> list[dict[str, Any]]:
+    existing_flags = {m["name"]: bool(m.get("show_in_filter", False)) for m in existing_items}
     counts: dict[str, int] = {}
     for g in games:
-        for mech in g.get("mechanics", []):
-            counts[mech] = counts.get(mech, 0) + 1
+        for val in g.get(field_name, []):
+            counts[val] = counts.get(val, 0) + 1
 
-    # Keep mechanics seen in games; also preserve any previously tracked mechanics with count 0
-    all_names = set(counts.keys()) | set(existing_mechs.keys())
+    all_names = set(counts.keys()) | set(existing_flags.keys())
     result: list[dict[str, Any]] = []
     for name in sorted(all_names, key=lambda n: (-counts.get(n, 0), n.lower())):
         count = counts.get(name, 0)
-        if name in existing_mechs:
-            show = existing_mechs[name]
+        if name in existing_flags:
+            show = existing_flags[name]
         else:
-            show = count >= 3
+            show = count >= min_default_count
         result.append({"name": name, "count": count, "show_in_filter": show})
-    save_mechanics_db(result)
+    save_fn(result)
     return result
+
+
+def _update_mechanics(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return _update_tagged_list(games, "mechanics", load_mechanics_db(), save_mechanics_db)
+
+
+def _update_publishers(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return _update_tagged_list(games, "publishers", load_publishers_db(), save_publishers_db)
+
+
+def _update_designers(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return _update_tagged_list(games, "designers", load_designers_db(), save_designers_db, min_default_count=2)
 
 
 def sync_collection(
@@ -371,11 +426,13 @@ def sync_collection(
         if is_new:
             new_items_count += 1
 
-        # Respect manual parent_override_bgg_id if set
+        # Respect manual force_standalone and parent_override_bgg_id
+        force_standalone = bool(existing.get("force_standalone")) if existing else False
         override_parent = existing.get("parent_override_bgg_id") if existing else None
-        is_exp = parsed["is_expansion"] or bool(override_parent)
+        is_exp = False if force_standalone else (parsed["is_expansion"] or bool(override_parent))
 
-        if not skip_images:
+        has_custom_image = bool(existing and existing.get("custom_image") and (IMAGES_DIR / f"{bid}.webp").exists())
+        if not skip_images and not has_custom_image:
             try:
                 if download_and_resize_image(
                     session,
@@ -399,6 +456,19 @@ def sync_collection(
                     "title": parsed["title"] or rec.get("title", ""),
                     "year_published": parsed["year_published"] or rec.get("year_published", 0),
                     "image": f"images/{bid}.webp",
+                    "min_players": parsed["min_players"],
+                    "max_players": parsed["max_players"],
+                    "best_players": parsed["best_players"],
+                    "recommended_players": parsed["recommended_players"],
+                    "not_recommended_players": parsed["not_recommended_players"],
+                    "min_playtime": parsed["min_playtime"],
+                    "max_playtime": parsed["max_playtime"],
+                    "playing_time": parsed["playing_time"],
+                    "bgg_rating": parsed["bgg_rating"],
+                    "weight": parsed["weight"],
+                    "mechanics": parsed["mechanics"],
+                    "publishers": parsed["publishers"] or rec.get("publishers", []),
+                    "designers": parsed["designers"] or rec.get("designers", []),
                     "in_bgg": True,
                 }
             )
@@ -416,12 +486,16 @@ def sync_collection(
                     "min_players": parsed["min_players"],
                     "max_players": parsed["max_players"],
                     "best_players": parsed["best_players"],
+                    "recommended_players": parsed["recommended_players"],
+                    "not_recommended_players": parsed["not_recommended_players"],
                     "min_playtime": parsed["min_playtime"],
                     "max_playtime": parsed["max_playtime"],
                     "playing_time": parsed["playing_time"],
                     "bgg_rating": parsed["bgg_rating"],
                     "weight": parsed["weight"],
                     "mechanics": parsed["mechanics"],
+                    "publishers": parsed["publishers"] or rec.get("publishers", []),
+                    "designers": parsed["designers"] or rec.get("designers", []),
                     "expansions": [],
                     "in_bgg": True,
                 }
@@ -433,7 +507,7 @@ def sync_collection(
     for bid, existing in existing_by_id.items():
         if bid in owned_set:
             continue
-        if "mechanics" in existing or "tier" in existing:
+        if existing.get("force_standalone") or "tier" in existing:
             rec = dict(existing)
             rec["in_bgg"] = False
             rec["expansions"] = []
@@ -473,9 +547,12 @@ def sync_collection(
         },
         "games": games_list,
         "unlinked_expansions": unlinked_expansions,
+        "collections": existing_db.get("collections", []),
     }
     save_games_db(new_db)
     mechanics_list = _update_mechanics(games_list)
+    publishers_list = _update_publishers(games_list)
+    designers_list = _update_designers(games_list)
 
     return {
         "username": username,
@@ -486,6 +563,8 @@ def sync_collection(
         "new_items_added": new_items_count,
         "images_downloaded": images_downloaded,
         "mechanics_count": len(mechanics_list),
+        "publishers_count": len(publishers_list),
+        "designers_count": len(designers_list),
     }
 
 

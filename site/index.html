@@ -44,10 +44,13 @@
             <button class="pill" data-players="4" type="button">4</button>
             <button class="pill" data-players="5+" type="button">5+</button>
           </div>
-          <label class="toggle-chip" title="Only show games voted Best at selected player count">
-            <input id="bestAtToggle" type="checkbox" />
-            <span>Best at</span>
-          </label>
+          <select id="playerMode" class="select" aria-label="Player count match mode">
+            <option value="any">Supports</option>
+            <option value="best">Best at</option>
+            <option value="rec">Recommended</option>
+            <option value="only">Only at</option>
+            <option value="not_bad">Avoid Not Rec.</option>
+          </select>
         </div>
 
         <div class="filter-group">
@@ -82,9 +85,57 @@
           </div>
         </div>
 
+        <div class="filter-group mech-dropdown-wrap">
+          <button id="moreDropdownBtn" class="btn btn-secondary" type="button" aria-expanded="false">
+            More <span id="moreCountBadge" class="filter-badge" hidden>0</span>
+          </button>
+          <div id="morePopover" class="mech-popover more-popover" hidden>
+            <div class="mech-popover-header">
+              <span>Advanced Filters</span>
+              <button id="clearMoreBtn" class="link-btn" type="button">Clear</button>
+            </div>
+            <div class="more-popover-body">
+              <label class="more-field">
+                <span>Designer</span>
+                <select id="designerFilter" class="select" aria-label="Designer filter">
+                  <option value="">Any Designer</option>
+                </select>
+              </label>
+              <label class="more-field">
+                <span>Publisher</span>
+                <select id="publisherFilter" class="select" aria-label="Publisher filter">
+                  <option value="">Any Publisher</option>
+                </select>
+              </label>
+              <label class="more-field">
+                <span>Played Status</span>
+                <select id="playedFilter" class="select" aria-label="Played status filter">
+                  <option value="">Any</option>
+                  <option value="played">Played</option>
+                  <option value="unplayed">Unplayed / Want to Table</option>
+                </select>
+              </label>
+              <label class="more-field">
+                <span>Min BGG Rating</span>
+                <select id="minRatingFilter" class="select" aria-label="Minimum BGG rating">
+                  <option value="">Any Rating</option>
+                  <option value="7">7.0+</option>
+                  <option value="7.5">7.5+</option>
+                  <option value="8">8.0+</option>
+                </select>
+              </label>
+              <label class="toggle-chip" style="justify-content: flex-start;">
+                <input id="hasExpToggle" type="checkbox" />
+                <span>Has Owned Expansions</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
         <div class="filter-group">
           <select id="sortSelect" class="select" aria-label="Sort games">
             <option value="rank">My Ranking</option>
+            <option value="want_to_table">Want to Table</option>
             <option value="rating">BGG Rating</option>
             <option value="title">Title A–Z</option>
             <option value="weight_asc">Weight: Light → Heavy</option>
@@ -92,6 +143,10 @@
             <option value="time_asc">Playtime: Short → Long</option>
             <option value="year_desc">Year: Newest</option>
           </select>
+        </div>
+
+        <div class="filter-group">
+          <button id="favToggleBtn" class="btn btn-secondary" type="button" aria-pressed="false">★ Favorites</button>
         </div>
 
         <div class="filter-group actions-group">
@@ -102,6 +157,7 @@
           <button id="clearAllBtn" class="link-btn" type="button" hidden>Reset</button>
         </div>
       </div>
+      <div id="activeChips" class="active-chips" hidden></div>
     </div>
   </header>
 
@@ -142,13 +198,15 @@
 
       <div class="modal-layout">
         <div class="modal-art-col">
-          <div class="modal-art-frame">
+          <div id="modalArtFrame" class="modal-art-frame">
             <img id="modalCover" src="" alt="" />
+            <div id="modalMosaic" class="cover-mosaic" hidden></div>
             <div id="modalArtFallback" class="art-fallback" hidden></div>
           </div>
         </div>
         <div class="modal-info-col">
           <div class="modal-header">
+            <button id="modalBackColBtn" class="btn btn-secondary modal-back-btn" type="button" hidden></button>
             <div class="modal-badges">
               <span id="modalTier" class="tier-badge"></span>
               <span id="modalPlayed" class="played-badge"></span>
@@ -162,6 +220,16 @@
           <div id="modalNotesWrap" class="modal-section" hidden>
             <h3 class="section-label">Notes</h3>
             <p id="modalNotes" class="modal-notes"></p>
+          </div>
+
+          <div id="modalCollectionWrap" class="modal-section" hidden>
+            <h3 class="section-label">Games in this Collection</h3>
+            <div id="modalCollectionGames" class="collection-games-grid"></div>
+          </div>
+
+          <div id="modalCreditsWrap" class="modal-section" hidden>
+            <h3 class="section-label">Credits (click to filter)</h3>
+            <div id="modalCredits" class="mechanic-pills"></div>
           </div>
 
           <div id="modalMechanicsWrap" class="modal-section" hidden>

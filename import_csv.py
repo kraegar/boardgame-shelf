@@ -12,7 +12,9 @@ from storage import (
     default_expansion_record,
     default_game_record,
     load_games_db,
+    load_publishers_db,
     save_games_db,
+    save_publishers_db,
     utc_now_iso,
 )
 
@@ -46,6 +48,17 @@ def _parse_best_players(raw: str | None) -> list[int]:
             if num not in result:
                 result.append(num)
     return sorted(result)
+
+
+def _parse_publishers(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    result: list[str] = []
+    for part in str(raw).replace(";", ",").split(","):
+        cleaned = part.strip()
+        if cleaned and cleaned not in result:
+            result.append(cleaned)
+    return result
 
 
 def _derive_played(inv_location: str, numplays: int) -> bool:
@@ -97,7 +110,8 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
             if not bgg_id:
                 continue
             itemtype = (row.get("itemtype") or "standalone").strip().lower()
-            if itemtype == "expansion":
+            existing_rec = existing_by_id.get(bgg_id)
+            if itemtype == "expansion" and not (existing_rec and existing_rec.get("force_standalone")):
                 expansion_rows.append(row)
             else:
                 standalone_rows.append(row)
@@ -112,6 +126,16 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
         inv_location = (row.get("invlocation") or "").strip()
         numplays = _to_int(row.get("numplays"), 0)
         private_comment = (row.get("privatecomment") or "").strip()
+        csv_publishers = _parse_publishers(row.get("version_publishers"))
+        csv_min_p = _to_int(row.get("minplayers"), 0)
+        csv_max_p = _to_int(row.get("maxplayers"), 0)
+        csv_best_p = _parse_best_players(row.get("bggbestplayers"))
+        csv_rec_p = _parse_best_players(row.get("bggrecplayers"))
+        csv_not_rec_p = (
+            [p for p in range(csv_min_p, min(csv_max_p, 12) + 1) if p not in csv_rec_p and p not in csv_best_p]
+            if csv_rec_p and csv_min_p > 0 and csv_max_p >= csv_min_p
+            else []
+        )
         sleeved_status, sleeve_notes = _extract_sleeve_info(private_comment)
         if sleeved_status == "Fully Sleeved":
             sleeve_detected_count += 1
@@ -130,7 +154,11 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
             if not rec.get("max_players"):
                 rec["max_players"] = _to_int(row.get("maxplayers"), 0)
             if not rec.get("best_players"):
-                rec["best_players"] = _parse_best_players(row.get("bggbestplayers"))
+                rec["best_players"] = csv_best_p
+            if not rec.get("recommended_players"):
+                rec["recommended_players"] = csv_rec_p
+            if not rec.get("not_recommended_players"):
+                rec["not_recommended_players"] = csv_not_rec_p
             if not rec.get("min_playtime"):
                 rec["min_playtime"] = _to_int(row.get("minplaytime"), 0)
             if not rec.get("max_playtime"):
@@ -141,6 +169,8 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
                 rec["bgg_rating"] = _to_float_1dp(row.get("average"), 0.0)
             if not rec.get("weight"):
                 rec["weight"] = _to_float_1dp(row.get("avgweight"), 0.0)
+            if not rec.get("publishers") and csv_publishers:
+                rec["publishers"] = csv_publishers
             if not rec.get("inv_location") and inv_location:
                 rec["inv_location"] = inv_location
             if not rec.get("private_notes") and private_comment:
@@ -155,14 +185,17 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
                 {
                     "title": title,
                     "year_published": _to_int(row.get("yearpublished"), 0),
-                    "min_players": _to_int(row.get("minplayers"), 0),
-                    "max_players": _to_int(row.get("maxplayers"), 0),
-                    "best_players": _parse_best_players(row.get("bggbestplayers")),
+                    "min_players": csv_min_p,
+                    "max_players": csv_max_p,
+                    "best_players": csv_best_p,
+                    "recommended_players": csv_rec_p,
+                    "not_recommended_players": csv_not_rec_p,
                     "min_playtime": _to_int(row.get("minplaytime"), 0),
                     "max_playtime": _to_int(row.get("maxplaytime"), 0),
                     "playing_time": _to_int(row.get("playingtime"), 0),
                     "bgg_rating": _to_float_1dp(row.get("average"), 0.0),
                     "weight": _to_float_1dp(row.get("avgweight"), 0.0),
+                    "publishers": csv_publishers,
                     "played": _derive_played(inv_location, numplays),
                     "inv_location": inv_location,
                     "private_notes": private_comment,
@@ -189,6 +222,16 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
         title = (row.get("objectname") or row.get("originalname") or f"Expansion {bgg_id}").strip()
         inv_location = (row.get("invlocation") or "").strip()
         private_comment = (row.get("privatecomment") or "").strip()
+        csv_publishers = _parse_publishers(row.get("version_publishers"))
+        csv_min_p = _to_int(row.get("minplayers"), 0)
+        csv_max_p = _to_int(row.get("maxplayers"), 0)
+        csv_best_p = _parse_best_players(row.get("bggbestplayers"))
+        csv_rec_p = _parse_best_players(row.get("bggrecplayers"))
+        csv_not_rec_p = (
+            [p for p in range(csv_min_p, min(csv_max_p, 12) + 1) if p not in csv_rec_p and p not in csv_best_p]
+            if csv_rec_p and csv_min_p > 0 and csv_max_p >= csv_min_p
+            else []
+        )
         sleeved_status, sleeve_notes = _extract_sleeve_info(private_comment)
         if sleeved_status == "Fully Sleeved":
             sleeve_detected_count += 1
@@ -201,6 +244,28 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
                 exp_rec["title"] = title
             if not exp_rec.get("year_published"):
                 exp_rec["year_published"] = _to_int(row.get("yearpublished"), 0)
+            if not exp_rec.get("min_players"):
+                exp_rec["min_players"] = _to_int(row.get("minplayers"), 0)
+            if not exp_rec.get("max_players"):
+                exp_rec["max_players"] = _to_int(row.get("maxplayers"), 0)
+            if not exp_rec.get("best_players"):
+                exp_rec["best_players"] = csv_best_p
+            if not exp_rec.get("recommended_players"):
+                exp_rec["recommended_players"] = csv_rec_p
+            if not exp_rec.get("not_recommended_players"):
+                exp_rec["not_recommended_players"] = csv_not_rec_p
+            if not exp_rec.get("min_playtime"):
+                exp_rec["min_playtime"] = _to_int(row.get("minplaytime"), 0)
+            if not exp_rec.get("max_playtime"):
+                exp_rec["max_playtime"] = _to_int(row.get("maxplaytime"), 0)
+            if not exp_rec.get("playing_time"):
+                exp_rec["playing_time"] = _to_int(row.get("playingtime"), 0)
+            if not exp_rec.get("bgg_rating"):
+                exp_rec["bgg_rating"] = _to_float_1dp(row.get("average"), 0.0)
+            if not exp_rec.get("weight"):
+                exp_rec["weight"] = _to_float_1dp(row.get("avgweight"), 0.0)
+            if not exp_rec.get("publishers") and csv_publishers:
+                exp_rec["publishers"] = csv_publishers
             if not exp_rec.get("inv_location") and inv_location:
                 exp_rec["inv_location"] = inv_location
             if not exp_rec.get("private_notes") and private_comment:
@@ -214,6 +279,17 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
                 {
                     "title": title,
                     "year_published": _to_int(row.get("yearpublished"), 0),
+                    "min_players": csv_min_p,
+                    "max_players": csv_max_p,
+                    "best_players": csv_best_p,
+                    "recommended_players": csv_rec_p,
+                    "not_recommended_players": csv_not_rec_p,
+                    "min_playtime": _to_int(row.get("minplaytime"), 0),
+                    "max_playtime": _to_int(row.get("maxplaytime"), 0),
+                    "playing_time": _to_int(row.get("playingtime"), 0),
+                    "bgg_rating": _to_float_1dp(row.get("average"), 0.0),
+                    "weight": _to_float_1dp(row.get("avgweight"), 0.0),
+                    "publishers": csv_publishers,
                     "inv_location": inv_location,
                     "private_notes": private_comment,
                     "sleeved": sleeved_status,
@@ -258,8 +334,26 @@ def import_bgg_csv(csv_path: Path | str = DEFAULT_CSV_PATH, force: bool = False)
         },
         "games": games,
         "unlinked_expansions": unlinked_expansions,
+        "collections": existing_db.get("collections", []),
     }
     save_games_db(new_db)
+
+    existing_pubs = {p["name"]: bool(p.get("show_in_filter", True)) for p in load_publishers_db()}
+    pub_counts: dict[str, int] = {}
+    for g in games:
+        for pub in g.get("publishers", []):
+            pub_counts[pub] = pub_counts.get(pub, 0) + 1
+    all_pub_names = set(pub_counts.keys()) | set(existing_pubs.keys())
+    if all_pub_names:
+        pubs_list = [
+            {
+                "name": name,
+                "count": pub_counts.get(name, 0),
+                "show_in_filter": existing_pubs.get(name, True),
+            }
+            for name in sorted(all_pub_names, key=lambda n: (-pub_counts.get(n, 0), n.lower()))
+        ]
+        save_publishers_db(pubs_list)
 
     summary = {
         "standalone_games": len(games),
