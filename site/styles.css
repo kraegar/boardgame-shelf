@@ -478,8 +478,127 @@ body.modal-open {
   overflow: hidden;
 }
 
-body.hide-titles .card-title {
+body.hide-titles .card-title,
+body.hide-titles .card-meta {
   display: none;
+}
+
+.card-meta {
+  font-size: 0.74rem;
+  color: #71717a;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fav-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  background: rgba(17, 17, 20, 0.85);
+  border: 1px solid rgba(99, 102, 241, 0.55);
+  color: #c7d2fe;
+  font-size: 0.7rem;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.peek-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+.peek-pill {
+  font-size: 0.66rem;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.24);
+  border: 1px solid rgba(99, 102, 241, 0.5);
+  color: #e0e7ff;
+  font-weight: 600;
+}
+
+.peek-mechs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.peek-mech {
+  font-size: 0.65rem;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #d4d4d8;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.weight-bar {
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.weight-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.weight-light { background: #22c55e; }
+.weight-med { background: #f59e0b; }
+.weight-heavy { background: #f43f5e; }
+
+.player-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.p-chip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-muted);
+}
+
+.p-chip.p-best {
+  background: rgba(99, 102, 241, 0.25);
+  border-color: var(--accent);
+  color: #e0e7ff;
+}
+
+.p-chip.p-rec {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #bbf7d0;
+}
+
+.p-chip.p-notrec {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.p-legend {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  margin-top: 4px;
 }
 
 /* Desktop Hover Quick-Peek (~100ms delay) */

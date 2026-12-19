@@ -550,7 +550,7 @@
         <button class="qpill" data-filter="needs_sleeves" type="button">Needs Sleeves</button>
         <button class="qpill" data-filter="hidden" type="button">Hidden</button>
         <button class="qpill" data-filter="unlinked" type="button">Unlinked Exp</button>
-        <input id="adminSearch" class="search-input" type="search" placeholder="Filter by title or notes…" />
+        <input id="adminSearch" name="admin_search_q" class="search-input" type="search" autocomplete="off" data-lpignore="true" placeholder="Filter by title or notes…" />
       </div>
       <div class="btn-row">
         <button id="rankFavBtn" class="btn btn-primary" type="button">Rank Favorites</button>
@@ -589,7 +589,10 @@
     <div class="drawer-header">
       <div>
         <strong id="drawerTitle">Edit Game</strong>
-        <div id="drawerSub" class="meta-pill"></div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-top: 2px;">
+          <span id="drawerSub" class="meta-pill"></span>
+          <a id="drawerBggLink" href="#" target="_blank" rel="noopener noreferrer" class="meta-pill" style="color: var(--accent-hover); text-decoration: none; font-weight: 600;">View on BGG ↗</a>
+        </div>
       </div>
       <button id="closeDrawerBtn" class="btn" type="button">✕</button>
     </div>
@@ -876,12 +879,12 @@
           </div>
           <div class="field">
             <label for="cfgBggUser">BGG Username</label>
-            <input id="cfgBggUser" type="text" />
+            <input id="cfgBggUser" name="bgg_username_field" type="text" autocomplete="off" data-lpignore="true" />
           </div>
         </div>
         <div class="field">
           <label for="cfgBggToken">BGG API Bearer Token <span id="cfgTokenStatus" class="meta-pill"></span></label>
-          <input id="cfgBggToken" type="password" placeholder="Leave blank to keep existing token" />
+          <input id="cfgBggToken" name="bgg_api_token_field" type="password" autocomplete="new-password" data-lpignore="true" placeholder="Leave blank to keep existing token" />
         </div>
         <div class="two-col">
           <div class="field">
@@ -1285,7 +1288,7 @@
             const colName = !isUnlinked ? colMap.get(Number(item.bgg_id)) : null;
             tr.innerHTML = `
               <td>${isUnlinked ? "EXP" : item.rank_order === 9999 ? "—" : item.rank_order}</td>
-              <td><strong>${item.title}</strong>${colName ? ` <span class="tag">Col: ${colName}</span>` : ""}</td>
+              <td><strong>${item.title}</strong> <a href="https://boardgamegeek.com/boardgame/${item.bgg_id}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Open on BGG" style="color: var(--accent-hover); text-decoration: none; font-size: 12px;">↗</a>${colName ? ` <span class="tag">Col: ${colName}</span>` : ""}</td>
               <td>${item.tier || "—"}</td>
               <td>${isUnlinked ? "—" : item.played ? "Yes" : "No"}</td>
               <td>${item.sleeved || "Unprotected"}</td>
@@ -1427,6 +1430,7 @@
 
         $("drawerTitle").textContent = item.title;
         $("drawerSub").textContent = `BGG ID: ${item.bgg_id}`;
+        $("drawerBggLink").href = `https://boardgamegeek.com/boardgame/${item.bgg_id}`;
         $("fCoverPreview").hidden = false;
         $("fCoverPreview").src = `/${item.image}?v=${appState.imageVersion}`;
         $("fCoverPreview").onerror = () => { $("fCoverPreview").hidden = true; };
@@ -2330,6 +2334,7 @@
       $("saveDrawerBtn").addEventListener("click", () => saveDrawer(false).catch((e) => toast(e.message, "err")));
       $("clearOverrideBtn").addEventListener("click", () => saveDrawer(true).catch((e) => toast(e.message, "err")));
 
+      $("adminSearch").value = "";
       loadData().catch((e) => toast(e.message, "err"));
     })();
   </script>

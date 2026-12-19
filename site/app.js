@@ -209,7 +209,7 @@
     const chips = [];
     if (state.search) chips.push({ label: `Search: "${state.search}"`, clear: () => { state.search = ""; } });
     if (state.players || state.playerMode !== "any") {
-      const modeNames = { any: "Supports", best: "Best at", rec: "Rec.", only: "Only at", not_bad: "Avoid Not Rec." };
+      const modeNames = { any: "Supports", best: "Best at", rec: "Rec.", only: "Only at" };
       const pTxt = state.players ? `${state.players}p (${modeNames[state.playerMode]})` : modeNames[state.playerMode];
       chips.push({ label: `Players: ${pTxt}`, clear: () => { state.players = null; state.playerMode = "any"; } });
     }
@@ -302,26 +302,17 @@
         const max = g.max_players || 0;
         const best = g.best_players || [];
         const rec = (g.recommended_players && g.recommended_players.length) ? g.recommended_players : best;
-        const notRec = g.not_recommended_players || [];
         if (state.players === "5+") {
           if (max < 5) return false;
           if (state.playerMode === "best" && !best.some((p) => p >= 5)) return false;
           if (state.playerMode === "rec" && !rec.some((p) => p >= 5)) return false;
           if (state.playerMode === "only" && min < 5) return false;
-          if (state.playerMode === "not_bad") {
-            let hasGood5Plus = false;
-            for (let p = Math.max(5, min); p <= Math.min(max, 20); p++) {
-              if (!notRec.includes(p)) { hasGood5Plus = true; break; }
-            }
-            if (!hasGood5Plus) return false;
-          }
         } else {
           const pNum = Number(state.players);
           if (!(min <= pNum && max >= pNum)) return false;
           if (state.playerMode === "best" && !best.includes(pNum)) return false;
           if (state.playerMode === "rec" && !rec.includes(pNum)) return false;
           if (state.playerMode === "only" && !(min === pNum && max === pNum)) return false;
-          if (state.playerMode === "not_bad" && notRec.includes(pNum)) return false;
         }
       } else if (state.playerMode === "best") {
         if (!g.best_players || g.best_players.length === 0) return false;
@@ -440,6 +431,14 @@
         frame.appendChild(img);
       }
 
+      if (game.tier === "Favorite") {
+        const favBadge = document.createElement("span");
+        favBadge.className = "fav-badge";
+        favBadge.textContent = "★";
+        favBadge.title = "Favorite";
+        frame.appendChild(favBadge);
+      }
+
       if (game.is_collection) {
         const badge = document.createElement("span");
         badge.className = "collection-badge";
@@ -449,12 +448,30 @@
 
       const peek = document.createElement("div");
       peek.className = "quick-peek";
-      const bestText = game.best_players && game.best_players.length ? ` (Best: ${game.best_players.join(",")})` : "";
+      const peekBadges = [];
+      if (game.tier === "Favorite") peekBadges.push('<span class="peek-pill">★ Favorite</span>');
+      if (!game.played && game.want_to_table_rank && game.want_to_table_rank < 9999) {
+        peekBadges.push(`<span class="peek-pill">Want #${game.want_to_table_rank}</span>`);
+      }
+      if (!game.is_collection && game.expansions && game.expansions.length > 0) {
+        peekBadges.push(`<span class="peek-pill">+${game.expansions.length} exp</span>`);
+      }
+      const bestText = game.best_players && game.best_players.length ? ` (Best ${game.best_players.join(",")})` : "";
+      const wVal = game.weight || 0;
+      const wClass = wVal < 2.0 ? "weight-light" : wVal <= 3.2 ? "weight-med" : "weight-heavy";
+      const wPct = wVal ? Math.min(100, Math.round((wVal / 5) * 100)) : 0;
+      const mechs = game.mechanics || [];
+      const mechHtml = mechs.length
+        ? `<div class="peek-mechs">${mechs.slice(0, 2).map((m) => `<span class="peek-mech">${m}</span>`).join("")}${mechs.length > 2 ? `<span class="peek-mech">+${mechs.length - 2}</span>` : ""}</div>`
+        : "";
       peek.innerHTML = `
+        ${peekBadges.length ? `<div class="peek-tags">${peekBadges.join("")}</div>` : ""}
         <div class="peek-row"><span>Players</span><strong>${formatPlayers(game)}${bestText}</strong></div>
         <div class="peek-row"><span>Time</span><strong>${formatPlaytime(game)}</strong></div>
         <div class="peek-row"><span>Rating</span><strong>${game.bgg_rating ? game.bgg_rating.toFixed(1) : "—"}</strong></div>
-        <div class="peek-row"><span>Weight</span><strong>${game.weight ? game.weight.toFixed(1) : "—"}</strong></div>
+        <div class="peek-row"><span>Weight</span><strong>${wVal ? wVal.toFixed(1) : "—"}</strong></div>
+        ${wVal ? `<div class="weight-bar"><div class="weight-fill ${wClass}" style="width:${wPct}%"></div></div>` : ""}
+        ${mechHtml}
       `;
 
       frame.append(fallback, peek);
@@ -463,7 +480,17 @@
       titleEl.className = "card-title";
       titleEl.textContent = game.title;
 
-      card.append(frame, titleEl);
+      const metaParts = [];
+      const pStr = formatPlayers(game);
+      if (pStr !== "—") metaParts.push(`${pStr}p`);
+      const ptStr = formatPlaytime(game);
+      if (ptStr !== "—") metaParts.push(ptStr.replace(" min", "m"));
+      if (game.weight) metaParts.push(`⚖ ${game.weight.toFixed(1)}`);
+      const metaEl = document.createElement("div");
+      metaEl.className = "card-meta";
+      metaEl.textContent = metaParts.join(" · ");
+
+      card.append(frame, titleEl, metaEl);
       const openItem = () => {
         if (game.is_collection) openCollectionModal(game.collection_id);
         else openModal(game.bgg_id);
@@ -540,6 +567,72 @@
     return null;
   }
 
+  function buildModalStatsHtml(item, isCol) {
+    const minP = item.min_players || 0;
+    const maxP = item.max_players || 0;
+    const best = item.best_players || [];
+    const rec = item.recommended_players || [];
+    const notRec = item.not_recommended_players || [];
+    let stripHtml = "";
+    if (minP > 0 && maxP >= minP) {
+      const chips = [];
+      const cap = Math.min(maxP, 8);
+      for (let p = minP; p <= cap; p++) {
+        let cls = "p-chip";
+        let label = String(p);
+        if (best.includes(p)) { cls += " p-best"; label += "★"; }
+        else if (rec.includes(p)) cls += " p-rec";
+        else if (notRec.includes(p)) cls += " p-notrec";
+        chips.push(`<span class="${cls}">${label}</span>`);
+      }
+      if (maxP > 8) chips.push(`<span class="p-chip">${cap + 1}–${maxP}</span>`);
+      stripHtml = `<div class="player-strip">${chips.join("")}</div>`;
+      if (best.length || rec.length || notRec.length) {
+        stripHtml += '<div class="p-legend">★ Best · Green Rec · Struck Not Rec</div>';
+      }
+    }
+
+    const wVal = item.weight || 0;
+    const wLabel = wVal ? (wVal < 2.0 ? "Light" : wVal <= 3.2 ? "Medium" : "Heavy") : "";
+    const wClass = wVal < 2.0 ? "weight-light" : wVal <= 3.2 ? "weight-med" : "weight-heavy";
+    const wPct = wVal ? Math.min(100, Math.round((wVal / 5) * 100)) : 0;
+    const weightBar = wVal ? `<div class="weight-bar"><div class="weight-fill ${wClass}" style="width:${wPct}%"></div></div>` : "";
+
+    return `
+      <div class="stat-box" style="grid-column: span 2;">
+        <div class="stat-label">Players</div>
+        <div class="stat-value">${formatPlayers(item)}</div>
+        ${stripHtml}
+      </div>
+      <div class="stat-box"><div class="stat-label">Playtime</div><div class="stat-value">${formatPlaytime(item)}</div></div>
+      <div class="stat-box"><div class="stat-label">${isCol ? "Avg Rating" : "BGG Rating"}</div><div class="stat-value">${item.bgg_rating ? item.bgg_rating.toFixed(1) : "—"}</div></div>
+      <div class="stat-box">
+        <div class="stat-label">${isCol ? "Avg Weight" : "Weight"}</div>
+        <div class="stat-value">${wVal ? `${wVal.toFixed(1)} / 5 · ${wLabel}` : "—"}</div>
+        ${weightBar}
+      </div>
+    `;
+  }
+
+  function renderModalMechanics(item) {
+    const mechs = item.mechanics || [];
+    els.modalMechanicsWrap.hidden = mechs.length === 0;
+    els.modalMechanics.innerHTML = "";
+    mechs.forEach((m) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "credit-pill";
+      btn.textContent = m;
+      btn.addEventListener("click", () => {
+        state.mechanics.add(m);
+        closeModal();
+        syncControlsFromState();
+        onFiltersChanged();
+      });
+      els.modalMechanics.appendChild(btn);
+    });
+  }
+
   function openCollectionModal(collectionId) {
     const col = state.games.find((g) => g.is_collection && g.collection_id === collectionId);
     if (!col) return;
@@ -556,14 +649,7 @@
     els.modalTitle.textContent = col.title;
     els.modalMetaLine.textContent = col.year_published ? `Latest release ${col.year_published}` : "";
 
-    const bestStr = col.best_players && col.best_players.length ? col.best_players.join(", ") : "—";
-    els.modalStats.innerHTML = `
-      <div class="stat-box"><div class="stat-label">Players</div><div class="stat-value">${formatPlayers(col)}</div></div>
-      <div class="stat-box"><div class="stat-label">Best At</div><div class="stat-value">${bestStr}</div></div>
-      <div class="stat-box"><div class="stat-label">Playtime</div><div class="stat-value">${formatPlaytime(col)}</div></div>
-      <div class="stat-box"><div class="stat-label">Avg Rating</div><div class="stat-value">${col.bgg_rating ? col.bgg_rating.toFixed(1) : "—"}</div></div>
-      <div class="stat-box"><div class="stat-label">Avg Weight</div><div class="stat-value">${col.weight ? `${col.weight.toFixed(1)} / 5` : "—"}</div></div>
-    `;
+    els.modalStats.innerHTML = buildModalStatsHtml(col, true);
 
     const notes = (col.public_notes || "").trim();
     els.modalNotesWrap.hidden = !notes;
@@ -596,16 +682,7 @@
     });
 
     renderModalCredits(col);
-
-    const mechs = col.mechanics || [];
-    els.modalMechanicsWrap.hidden = mechs.length === 0;
-    els.modalMechanics.innerHTML = "";
-    mechs.forEach((m) => {
-      const span = document.createElement("span");
-      span.className = "mechanic-pill";
-      span.textContent = m;
-      els.modalMechanics.appendChild(span);
-    });
+    renderModalMechanics(col);
 
     els.modalExpansionsWrap.hidden = true;
     els.modalBggLink.hidden = true;
@@ -684,14 +761,7 @@
     if (pubText) metaParts.push(pubText);
     els.modalMetaLine.textContent = metaParts.join(" · ");
 
-    const bestStr = game.best_players && game.best_players.length ? game.best_players.join(", ") : "—";
-    els.modalStats.innerHTML = `
-      <div class="stat-box"><div class="stat-label">Players</div><div class="stat-value">${formatPlayers(game)}</div></div>
-      <div class="stat-box"><div class="stat-label">Best At</div><div class="stat-value">${bestStr}</div></div>
-      <div class="stat-box"><div class="stat-label">Playtime</div><div class="stat-value">${formatPlaytime(game)}</div></div>
-      <div class="stat-box"><div class="stat-label">BGG Rating</div><div class="stat-value">${game.bgg_rating ? game.bgg_rating.toFixed(1) : "—"}</div></div>
-      <div class="stat-box"><div class="stat-label">Weight</div><div class="stat-value">${game.weight ? `${game.weight.toFixed(1)} / 5` : "—"}</div></div>
-    `;
+    els.modalStats.innerHTML = buildModalStatsHtml(game, false);
 
     const notes = (game.public_notes || "").trim();
     els.modalNotesWrap.hidden = !notes;
@@ -699,16 +769,7 @@
 
     els.modalCollectionWrap.hidden = true;
     renderModalCredits(game);
-
-    const mechs = game.mechanics || [];
-    els.modalMechanicsWrap.hidden = mechs.length === 0;
-    els.modalMechanics.innerHTML = "";
-    mechs.forEach((m) => {
-      const span = document.createElement("span");
-      span.className = "mechanic-pill";
-      span.textContent = m;
-      els.modalMechanics.appendChild(span);
-    });
+    renderModalMechanics(game);
 
     const exps = game.expansions || [];
     els.modalExpansionsWrap.hidden = exps.length === 0;
