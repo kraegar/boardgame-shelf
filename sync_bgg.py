@@ -82,7 +82,7 @@ def fetch_collection_xml(
     resp = _request_with_retry(
         session,
         BGG_COLLECTION_URL,
-        params={"username": username, "own": "1", "stats": "1"},
+        params={"username": username, "own": "1", "stats": "1", "version": "1"},
     )
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache_path.write_bytes(resp.content)
@@ -102,6 +102,14 @@ def parse_collection_xml(xml_bytes: bytes) -> dict[int, dict[str, Any]]:
         year_el = item.find("yearpublished")
         image_el = item.find("image")
         thumb_el = item.find("thumbnail")
+        version_publishers: list[str] = []
+        version_item = item.find("version/item")
+        if version_item is not None:
+            for link_el in version_item.findall("link"):
+                if link_el.attrib.get("type") == "boardgamepublisher":
+                    pub_name = (link_el.attrib.get("value") or "").strip()
+                    if pub_name and pub_name not in version_publishers:
+                        version_publishers.append(pub_name)
         items[bgg_id] = {
             "bgg_id": bgg_id,
             "title": (name_el.text or "").strip() if name_el is not None else f"Game {bgg_id}",
@@ -109,6 +117,7 @@ def parse_collection_xml(xml_bytes: bytes) -> dict[int, dict[str, Any]]:
             "image_url": (image_el.text or "").strip() if image_el is not None else "",
             "thumbnail_url": (thumb_el.text or "").strip() if thumb_el is not None else "",
             "subtype": item.attrib.get("subtype", "boardgame"),
+            "version_publishers": version_publishers,
         }
     return items
 
@@ -265,6 +274,9 @@ def parse_thing_element(item_el: ET.Element) -> dict[str, Any]:
             if parent_str.isdigit():
                 parent_ids.append(int(parent_str))
 
+    # Keep only the primary publisher from /thing (BGG lists all international localizations)
+    publishers = publishers[:1]
+
     is_expansion = item_type == "boardgameexpansion" or len(parent_ids) > 0
 
     return {
@@ -358,7 +370,7 @@ def _update_tagged_list(
         for val in g.get(field_name, []):
             counts[val] = counts.get(val, 0) + 1
 
-    all_names = set(counts.keys()) | set(existing_flags.keys())
+    all_names = set(counts.keys())
     result: list[dict[str, Any]] = []
     for name in sorted(all_names, key=lambda n: (-counts.get(n, 0), n.lower())):
         count = counts.get(name, 0)
@@ -376,7 +388,7 @@ def _update_mechanics(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _update_publishers(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return _update_tagged_list(games, "publishers", load_publishers_db(), save_publishers_db)
+    return _update_tagged_list(games, "publishers", load_publishers_db(), save_publishers_db, min_default_count=2)
 
 
 def _update_designers(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -402,6 +414,9 @@ def sync_collection(
     for bid in owned_ids:
         if bid in thing_elements:
             parsed = parse_thing_element(thing_elements[bid])
+            ver_pubs = collection_items[bid].get("version_publishers") or []
+            if ver_pubs:
+                parsed["publishers"] = ver_pubs
             if not parsed["image_url"]:
                 parsed["image_url"] = (
                     collection_items[bid].get("image_url")

@@ -72,6 +72,7 @@
     gameGrid: document.getElementById("gameGrid"),
     emptyState: document.getElementById("emptyState"),
     siteFooter: document.getElementById("siteFooter"),
+    footerMeta: document.getElementById("footerMeta"),
     mobileFilterBtn: document.getElementById("mobileFilterBtn"),
     mobileFilterBadge: document.getElementById("mobileFilterBadge"),
     mobileDrawer: document.getElementById("mobileDrawer"),
@@ -1489,7 +1490,7 @@
       if (els.homeLink && state.siteMeta.home_url) {
         els.homeLink.href = state.siteMeta.home_url;
       }
-      if (els.siteFooter) {
+      if (els.footerMeta) {
         const parts = [];
         if (state.siteMeta.generated_at) {
           const dt = new Date(state.siteMeta.generated_at);
@@ -1501,10 +1502,7 @@
           const u = encodeURIComponent(state.siteMeta.bgg_username);
           parts.push(`<a href="https://boardgamegeek.com/user/${u}" target="_blank" rel="noopener noreferrer">BGG Profile (${state.siteMeta.bgg_username}) ↗</a>`);
         }
-        if (parts.length) {
-          els.siteFooter.innerHTML = parts.join("");
-          els.siteFooter.hidden = false;
-        }
+        els.footerMeta.innerHTML = parts.join("");
       }
       const rankedFavs = state.games
         .filter((g) => g.tier === "Favorite" && (g.rank_order ?? 9999) < 1000)

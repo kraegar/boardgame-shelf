@@ -1266,10 +1266,18 @@ a.exp-card:hover {
   border-top: 1px solid var(--border);
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 12px 16px;
   font-size: 0.8rem;
   color: var(--text-muted);
+}
+
+.footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
 }
 
 .site-footer a {
@@ -1279,6 +1287,27 @@ a.exp-card:hover {
 
 .site-footer a:hover {
   text-decoration: underline;
+}
+
+.bgg-powered-link {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.94);
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  transition: opacity 0.15s;
+}
+
+.bgg-powered-link:hover {
+  opacity: 0.9;
+  text-decoration: none;
+}
+
+.bgg-powered-link img {
+  height: 24px;
+  width: auto;
+  display: block;
 }
 
 /* Stats Modal */

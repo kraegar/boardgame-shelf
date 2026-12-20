@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <header class="topbar">
@@ -235,7 +235,18 @@
       <p class="empty-title">No games match your filters.</p>
       <button id="emptyResetBtn" class="btn btn-secondary" type="button">Clear All Filters</button>
     </div>
-    <footer id="siteFooter" class="site-footer" hidden></footer>
+    <footer id="siteFooter" class="site-footer">
+      <div id="footerMeta" class="footer-meta"></div>
+      <a
+        class="bgg-powered-link"
+        href="https://boardgamegeek.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Powered by BoardGameGeek"
+      >
+        <img src="powered-by-bgg.png" alt="Powered by BoardGameGeek" />
+      </a>
+    </footer>
   </main>
 
   <!-- Mobile Filter Drawer -->
@@ -338,6 +349,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=6" defer></script>
+  <script src="app.js?v=7" defer></script>
 </body>
 </html>
