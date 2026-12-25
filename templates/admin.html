@@ -550,6 +550,179 @@
     }
     .toast.ok { border-left-color: var(--ok); }
     .toast.err { border-left-color: var(--danger); }
+    .ch-progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .ch-progress-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .ch-progress-track { height: 7px; background: #0c0c10; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .ch-progress-fill { height: 100%; background: var(--accent); transition: width 0.2s ease; }
+    .ch-grid-rows { display: flex; flex-direction: column; gap: 8px; }
+    .ch-row {
+      display: grid;
+      grid-template-columns: 28px 34px 32px minmax(190px, 260px) 1fr 54px;
+      gap: 10px;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+    .ch-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .ch-thumb-empty {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+    }
+    .ch-row-num { font-size: 12px; color: var(--muted); text-align: right; font-weight: 600; }
+    .ch-color-input {
+      width: 28px;
+      height: 28px;
+      padding: 1px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      cursor: pointer;
+    }
+    .ch-game-input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 13px;
+      width: 100%;
+    }
+    .ch-meeples { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .ch-meeple-btn {
+      background: none;
+      border: none;
+      padding: 2px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      transition: transform 0.1s ease;
+    }
+    .ch-meeple-btn:hover { transform: scale(1.18); }
+    .ch-meeple-svg { width: 22px; height: 22px; display: block; }
+    .ch-meeple-svg.unplayed { fill: #1c1c24; stroke: #3b3b48; stroke-width: 1.5; }
+    .ch-meeple-svg.played { stroke: rgba(255, 255, 255, 0.25); stroke-width: 1; }
+    .ch-count { font-size: 12px; font-weight: 600; color: var(--muted); text-align: right; }
+    .ch-count.complete { color: #86efac; }
+    .ch-workspace {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .ch-sidebar, .ch-editor {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ch-sidebar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .ch-sidebar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ch-nav-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ch-nav-card:hover { border-color: var(--accent); }
+    .ch-nav-card.active {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.14);
+    }
+    .ch-nav-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .ch-nav-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .ch-editor-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .ch-title-input {
+      flex: 1;
+      min-width: 220px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .ch-banner-warn {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fecaca;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .btn-unsaved {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(245, 158, 11, 0.75);
+      color: #fde68a;
+    }
+    @media (max-width: 960px) {
+      .ch-workspace { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 780px) {
+      .ch-row { grid-template-columns: 24px 30px 28px 1fr 44px; }
+      .ch-meeples { grid-column: 1 / -1; }
+    }
   </style>
 </head>
 <body>
@@ -564,6 +737,8 @@
         <button id="syncBtn" class="btn" type="button">Sync from BGG</button>
         <button id="previewBtn" class="btn" type="button">Preview Site</button>
         <button id="collectionsBtn" class="btn" type="button">Collections</button>
+        <button id="challengesBtn" class="btn" type="button">10×10 Grids</button>
+        <button id="preorderedBtn" class="btn" type="button">On the Way</button>
         <button id="desBtn" class="btn" type="button">Designers</button>
         <button id="pubBtn" class="btn" type="button">Publishers</button>
         <button id="mechBtn" class="btn" type="button">Mechanics</button>
@@ -612,6 +787,56 @@
         </thead>
         <tbody id="tableBody"></tbody>
       </table>
+    </div>
+    <div id="challengesView" class="ch-workspace" hidden>
+      <aside class="ch-sidebar">
+        <div class="ch-sidebar-head">
+          <strong>Your Challenge Grids</strong>
+          <button id="newChBtn" class="btn btn-primary" type="button">+ New Grid</button>
+        </div>
+        <div id="chListBar" class="ch-sidebar-list"></div>
+      </aside>
+      <section class="ch-editor">
+        <div id="chServerBanner" class="ch-banner-warn" hidden>
+          <strong>Server restart needed:</strong> The running local admin server does not have the Challenge Grids API loaded yet. Restart <code>run_admin.bat</code> (or <code>run_admin.ps1</code>) and refresh this page to enable saving.
+        </div>
+        <div class="ch-editor-head">
+          <input id="chTitle" class="ch-title-input" type="text" placeholder="e.g. 2026 10×10 Challenge" />
+          <div class="btn-row">
+            <label class="check-row"><input id="chHidden" type="checkbox" /> <span>Hidden</span></label>
+            <button id="deleteChBtn" class="btn" type="button" style="color: #fca5a5;">Delete Grid</button>
+            <button id="saveChBtn" class="btn btn-primary" type="button">Save Grid</button>
+          </div>
+        </div>
+        <div class="btn-row" style="justify-content: space-between;">
+          <div class="btn-row">
+            <span class="meta-pill">Size:</span>
+            <button class="btn ch-preset-btn" data-r="10" data-c="10" type="button">10×10</button>
+            <button class="btn ch-preset-btn" data-r="8" data-c="8" type="button">8×8</button>
+            <button class="btn ch-preset-btn" data-r="5" data-c="5" type="button">5×5</button>
+            <button class="btn ch-preset-btn" data-r="10" data-c="5" type="button">10×5</button>
+            <input id="chRows" type="number" min="1" max="25" value="10" style="width: 62px;" title="Games (Rows)" />
+            <span class="meta-pill">×</span>
+            <input id="chCols" type="number" min="1" max="25" value="10" style="width: 62px;" title="Plays per game (Cols)" />
+          </div>
+          <span class="meta-pill">Tip: click a meeple to tick plays (click again to undo)</span>
+        </div>
+        <div class="ch-progress-wrap">
+          <div class="ch-progress-head">
+            <span id="chProgressText">0 / 100 plays (0%)</span>
+            <span id="chCompletedText" class="meta-pill">0 / 10 games completed</span>
+          </div>
+          <div class="ch-progress-track"><div id="chProgressFill" class="ch-progress-fill" style="width: 0%;"></div></div>
+        </div>
+        <datalist id="chGamesDatalist"></datalist>
+        <div id="chGridRows" class="ch-grid-rows"></div>
+      </section>
+    </div>
+    <div id="preorderedView" hidden>
+      <div id="preorderedEmpty" class="ch-banner-warn" style="background:var(--surface); border-color:var(--border); color:var(--muted);" hidden>
+        No pre-ordered games synced yet. Mark games as <strong>Preordered</strong> on BGG and click <strong>Sync from BGG</strong>.
+      </div>
+      <div id="preorderedGrid" class="admin-grid"></div>
     </div>
   </main>
 
@@ -899,6 +1124,51 @@
     </div>
   </div>
 
+  <!-- Edit On the Way Game Modal -->
+  <div id="preorderedModalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-box" style="width: min(560px, 95vw);">
+      <div class="drawer-header">
+        <strong id="poModalTitle">Edit On the Way Game</strong>
+        <button id="closePoModalBtn" class="btn" type="button">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="two-col">
+          <div class="field">
+            <label for="poSource">Source</label>
+            <input id="poSource" type="text" list="poSourceList" placeholder="e.g. Kickstarter, Gamefound, Pre-order" />
+            <datalist id="poSourceList">
+              <option value="Kickstarter"></option>
+              <option value="Gamefound"></option>
+              <option value="BackerKit"></option>
+              <option value="Retail Pre-order"></option>
+              <option value="Pre-order"></option>
+            </datalist>
+          </div>
+          <div class="field">
+            <label for="poEta">Expected Delivery</label>
+            <input id="poEta" type="text" placeholder="e.g. Q3 2026" />
+          </div>
+        </div>
+        <label class="check-row"><input id="poHidden" type="checkbox" /> <span>Hidden from public site</span></label>
+        <div class="field">
+          <label for="poPublicNotes">Public Notes</label>
+          <textarea id="poPublicNotes" rows="3"></textarea>
+        </div>
+        <div class="field">
+          <label for="poPrivateNotes">Private Notes</label>
+          <textarea id="poPrivateNotes" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="drawer-footer">
+        <button id="deletePoBtn" class="btn" type="button" style="color: #fca5a5;">Remove</button>
+        <div class="btn-row">
+          <button id="cancelPoBtn" class="btn" type="button">Cancel</button>
+          <button id="savePoBtn" class="btn btn-primary" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Settings & CSV Import Modal -->
   <div id="settingsModalBackdrop" class="modal-backdrop" hidden>
     <div class="modal-box" style="width: min(560px, 95vw);">
@@ -958,6 +1228,10 @@
         games: [],
         unlinked: [],
         collections: [],
+        challenges: [],
+        preordered: [],
+        editingPreorderedId: null,
+        meepleColors: ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#ec4899", "#06b6d4", "#f97316", "#84cc16", "#6366f1"],
         mechanics: [],
         publishers: [],
         designers: [],
@@ -974,6 +1248,9 @@
         editingKind: "game",
         editingCollectionId: null,
         selectedColGameIds: new Set(),
+        editingChallengeId: null,
+        challengeDraftEntries: [],
+        challengeDirty: false,
         imageVersion: Date.now(),
         sortable: null,
         tierSortables: [],
@@ -1009,6 +1286,13 @@
         appState.games = data.games || [];
         appState.unlinked = data.unlinked_expansions || [];
         appState.collections = data.collections || [];
+        appState.challengesApiAvailable = Array.isArray(data.challenges);
+        appState.challenges = data.challenges || [];
+        appState.preordered = data.preordered || [];
+        if ($("chServerBanner")) $("chServerBanner").hidden = appState.challengesApiAvailable;
+        if (Array.isArray(data.meeple_colors) && data.meeple_colors.length) {
+          appState.meepleColors = data.meeple_colors;
+        }
         appState.mechanics = data.mechanics || [];
         appState.publishers = data.publishers || [];
         appState.designers = data.designers || [];
@@ -1043,12 +1327,16 @@
         const unplayed = appState.games.filter((g) => !g.played).length;
         const favCount = getFavoriteRankables().length;
         const colCount = appState.collections.length;
+        const chCount = appState.challenges.length;
         const notInBggCount = appState.games.filter((g) => g.in_bgg === false).length;
         const notInBggPill = $("notInBggPill");
         notInBggPill.hidden = notInBggCount === 0 && appState.filter !== "not_in_bgg";
         notInBggPill.textContent = notInBggCount > 0 ? `Not in BGG (${notInBggCount})` : "Not in BGG";
         $("rankFavBtn").textContent = `Rank Favorites (${favCount})`;
         $("collectionsBtn").textContent = colCount ? `Collections (${colCount})` : "Collections";
+        $("challengesBtn").textContent = chCount ? `10×10 Grids (${chCount})` : "10×10 Grids";
+        const poCount = appState.preordered.length;
+        $("preorderedBtn").textContent = poCount ? `On the Way (${poCount})` : "On the Way";
         $("statusSummary").textContent = `${total} base games · ${favCount} favorites · ${unplayed} unplayed · ${hidden} hidden · ${appState.unlinked.length} unlinked exp`;
         const pubBtn = $("publishBtn");
         const dirty = Boolean(appState.hasUnpublishedChanges);
@@ -1255,6 +1543,27 @@
         const canDragGrid = !appState.search.trim() && isUnplayed;
         const colMap = gameCollectionMap();
         destroySortables();
+
+        if (appState.mode === "preordered") {
+          $("gridView").hidden = true;
+          $("tierBoardView").hidden = true;
+          $("tableView").hidden = true;
+          $("challengesView").hidden = true;
+          $("preorderedView").hidden = false;
+          renderPreorderedView();
+          return;
+        }
+        $("preorderedView").hidden = true;
+
+        if (appState.mode === "challenges") {
+          $("gridView").hidden = true;
+          $("tierBoardView").hidden = true;
+          $("tableView").hidden = true;
+          $("challengesView").hidden = false;
+          renderChallengesWorkspace();
+          return;
+        }
+        $("challengesView").hidden = true;
 
         if (appState.mode === "tier") {
           $("gridView").hidden = true;
@@ -1838,6 +2147,9 @@
         $("gridModeBtn").classList.toggle("active", mode === "grid");
         $("tierModeBtn").classList.toggle("active", mode === "tier");
         $("tableModeBtn").classList.toggle("active", mode === "table");
+        $("challengesBtn").classList.toggle("active", mode === "challenges");
+        $("preorderedBtn").classList.toggle("active", mode === "preordered");
+        $("quickFilters").hidden = mode === "challenges" || mode === "preordered";
         renderView();
       }
 
@@ -2076,7 +2388,8 @@
         try {
           const res = await api("/api/sync", { method: "POST", body: JSON.stringify({}) });
           const s = res.summary;
-          toast(`Synced ${s.base_games} games, ${s.linked_expansions} expansions, ${s.images_downloaded} new images`, "ok");
+          const preMsg = s.preordered_items ? `, ${s.preordered_items} on the way` : "";
+          toast(`Synced ${s.base_games} games, ${s.linked_expansions} expansions${preMsg}, ${s.images_downloaded} new images`, "ok");
           await loadData();
         } catch (err) {
           toast(`Sync failed: ${err.message}`, "err");
@@ -2261,9 +2574,371 @@
         selectCollectionForEdit(appState.collections[0] || null);
       }
 
+      const MEEPLE_SVG_PATH = "M12 2.2c1.55 0 2.8 1.25 2.8 2.8 0 1.05-.58 1.97-1.44 2.45l3.78 2.35c.72.45.95 1.38.52 2.11-.34.58-.99.86-1.62.72l-1.9-.42.9 7.39c.09.76-.5 1.43-1.26 1.43h-1.44c-.58 0-1.08-.4-1.21-.97L12 15.6l-1.13 4.46c-.13.57-.63.97-1.21.97H8.22c-.76 0-1.35-.67-1.26-1.43l.9-7.39-1.9.42c-.63.14-1.28-.14-1.62-.72-.43-.73-.2-1.66.52-2.11l3.78-2.35C7.78 6.97 7.2 6.05 7.2 5c0-1.55 1.25-2.8 2.8-2.8h2z";
+
+      function syncChallengeDraftSize(rows, cols) {
+        const r = Math.max(1, Math.min(25, Number(rows) || 10));
+        const c = Math.max(1, Math.min(25, Number(cols) || 10));
+        const next = [];
+        for (let i = 0; i < r; i++) {
+          const prev = appState.challengeDraftEntries[i] || {};
+          next.push({
+            bgg_id: prev.bgg_id ?? null,
+            title: prev.title || "",
+            plays: Math.max(0, Math.min(c, Number(prev.plays || 0))),
+            color: prev.color || appState.meepleColors[i % appState.meepleColors.length],
+          });
+        }
+        appState.challengeDraftEntries = next;
+      }
+
+      function syncChallengeSaveButtons() {
+        const label = appState.challengeDirty ? "Save Changes *" : "Save Grid";
+        const btn = $("saveChBtn");
+        if (!btn) return;
+        btn.textContent = label;
+        btn.classList.toggle("btn-unsaved", appState.challengeDirty);
+        btn.classList.toggle("btn-primary", !appState.challengeDirty);
+      }
+
+      function markChallengeDirty() {
+        if (!appState.challengeDirty) {
+          appState.challengeDirty = true;
+          syncChallengeSaveButtons();
+        }
+      }
+
+      function renderChallengeListBar() {
+        const bar = $("chListBar");
+        bar.innerHTML = "";
+        if (appState.challenges.length === 0 && appState.editingChallengeId !== null) {
+          const hint = document.createElement("div");
+          hint.className = "meta-pill";
+          hint.textContent = "No saved grids yet — configure your grid on the right and click Save Grid.";
+          bar.appendChild(hint);
+          return;
+        }
+        for (const ch of appState.challenges) {
+          const rows = ch.rows || 10;
+          const cols = ch.cols || 10;
+          const totalPlays = (ch.entries || []).reduce((s, e) => s + Math.min(cols, Number(e.plays || 0)), 0);
+          const totalSlots = rows * cols;
+          const pct = totalSlots ? Math.round((totalPlays / totalSlots) * 100) : 0;
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = `ch-nav-card${ch.id === appState.editingChallengeId ? " active" : ""}`;
+          card.innerHTML = `
+            <div class="ch-nav-top">
+              <span>${ch.title}</span>
+              <span class="badge">${rows}×${cols}</span>
+            </div>
+            <div class="ch-progress-track"><div class="ch-progress-fill" style="width:${pct}%"></div></div>
+            <div class="ch-nav-meta">
+              <span>${totalPlays} / ${totalSlots} plays (${pct}%)</span>
+              <span>${ch.hidden ? "Hidden" : "Public"}</span>
+            </div>
+          `;
+          card.addEventListener("click", () => selectChallengeForEdit(ch));
+          bar.appendChild(card);
+        }
+        if (appState.editingChallengeId === null) {
+          const newCard = document.createElement("div");
+          newCard.className = "ch-nav-card active";
+          newCard.innerHTML = `
+            <div class="ch-nav-top"><span>+ New Grid (Unsaved)</span></div>
+            <div class="ch-nav-meta"><span>Configure on the right &amp; click Save Grid</span></div>
+          `;
+          bar.appendChild(newCard);
+        }
+      }
+
+      function updateChallengeProgressUI() {
+        const rows = Math.max(1, Math.min(25, Number($("chRows").value) || 10));
+        const cols = Math.max(1, Math.min(25, Number($("chCols").value) || 10));
+        const slice = appState.challengeDraftEntries.slice(0, rows);
+        const totalSlots = rows * cols;
+        const totalPlays = slice.reduce((s, e) => s + Math.min(cols, Number(e.plays || 0)), 0);
+        const completed = slice.filter((e) => Number(e.plays || 0) >= cols).length;
+        const pct = totalSlots ? Math.round((totalPlays / totalSlots) * 100) : 0;
+        $("chProgressText").textContent = `${totalPlays} / ${totalSlots} plays (${pct}%)`;
+        $("chCompletedText").textContent = `${completed} / ${rows} games completed`;
+        $("chProgressFill").style.width = `${pct}%`;
+      }
+
+      function renderChallengeGridRows() {
+        const rows = Math.max(1, Math.min(25, Number($("chRows").value) || 10));
+        const cols = Math.max(1, Math.min(25, Number($("chCols").value) || 10));
+        syncChallengeDraftSize(rows, cols);
+
+        const byTitle = new Map(appState.games.map((g) => [String(g.title || "").toLowerCase(), g]));
+        const container = $("chGridRows");
+        container.innerHTML = "";
+
+        appState.challengeDraftEntries.forEach((entry, idx) => {
+          const row = document.createElement("div");
+          row.className = "ch-row";
+
+          const num = document.createElement("span");
+          num.className = "ch-row-num";
+          num.textContent = `${idx + 1}.`;
+
+          const thumbWrap = document.createElement("div");
+          const renderThumb = () => {
+            const matched = entry.bgg_id ? appState.games.find((g) => Number(g.bgg_id) === Number(entry.bgg_id)) : null;
+            if (matched && matched.image) {
+              thumbWrap.innerHTML = `<img class="ch-thumb" src="/${matched.image}" alt="" />`;
+            } else {
+              thumbWrap.innerHTML = `<div class="ch-thumb-empty"></div>`;
+            }
+          };
+          renderThumb();
+
+          const colorInput = document.createElement("input");
+          colorInput.type = "color";
+          colorInput.className = "ch-color-input";
+          colorInput.value = entry.color;
+          colorInput.title = "Meeple color";
+
+          const gameInput = document.createElement("input");
+          gameInput.type = "text";
+          gameInput.className = "ch-game-input";
+          gameInput.setAttribute("list", "chGamesDatalist");
+          gameInput.placeholder = "Pick or type a game…";
+          gameInput.value = entry.title || "";
+          gameInput.addEventListener("input", () => {
+            const val = gameInput.value.trim();
+            entry.title = val;
+            const matched = byTitle.get(val.toLowerCase());
+            entry.bgg_id = matched ? matched.bgg_id : null;
+            renderThumb();
+            markChallengeDirty();
+          });
+
+          const meeplesWrap = document.createElement("div");
+          meeplesWrap.className = "ch-meeples";
+
+          const countEl = document.createElement("span");
+          countEl.className = "ch-count";
+
+          const paintMeeples = () => {
+            countEl.textContent = `${entry.plays}/${cols}`;
+            countEl.classList.toggle("complete", entry.plays >= cols);
+            meeplesWrap.querySelectorAll(".ch-meeple-svg").forEach((svg, mIdx) => {
+              const isPlayed = mIdx < entry.plays;
+              svg.classList.toggle("played", isPlayed);
+              svg.classList.toggle("unplayed", !isPlayed);
+              svg.style.fill = isPlayed ? entry.color : "";
+            });
+            updateChallengeProgressUI();
+          };
+
+          colorInput.addEventListener("input", () => {
+            entry.color = colorInput.value;
+            paintMeeples();
+            markChallengeDirty();
+          });
+
+          for (let m = 0; m < cols; m++) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "ch-meeple-btn";
+            btn.title = `Play ${m + 1} of ${cols}`;
+            btn.innerHTML = `<svg class="ch-meeple-svg" viewBox="0 0 24 24"><path d="${MEEPLE_SVG_PATH}"/></svg>`;
+            btn.addEventListener("click", () => {
+              entry.plays = entry.plays === m + 1 ? m : m + 1;
+              paintMeeples();
+              markChallengeDirty();
+            });
+            meeplesWrap.appendChild(btn);
+          }
+
+          row.append(num, thumbWrap, colorInput, gameInput, meeplesWrap, countEl);
+          container.appendChild(row);
+          paintMeeples();
+        });
+      }
+
+      function selectChallengeForEdit(ch) {
+        appState.editingChallengeId = ch ? ch.id : null;
+        appState.challengeDirty = false;
+        $("chTitle").value = ch ? (ch.title || "") : `${new Date().getFullYear()} 10×10 Challenge`;
+        $("chRows").value = String(ch ? (ch.rows || 10) : 10);
+        $("chCols").value = String(ch ? (ch.cols || 10) : 10);
+        $("chHidden").checked = Boolean(ch && ch.hidden);
+        $("deleteChBtn").hidden = !ch;
+        appState.challengeDraftEntries = ch && Array.isArray(ch.entries)
+          ? ch.entries.map((e, i) => ({
+              bgg_id: e.bgg_id ?? null,
+              title: e.title || "",
+              plays: Number(e.plays || 0),
+              color: e.color || appState.meepleColors[i % appState.meepleColors.length],
+            }))
+          : [];
+        syncChallengeSaveButtons();
+        renderChallengeListBar();
+        renderChallengeGridRows();
+      }
+
+      function renderChallengesWorkspace() {
+        $("chGamesDatalist").innerHTML = appState.games
+          .slice()
+          .sort((a, b) => a.title.localeCompare(b.title))
+          .map((g) => `<option value="${g.title.replace(/"/g, "&quot;")}"></option>`)
+          .join("");
+        if (appState.editingChallengeId) {
+          const existing = appState.challenges.find((c) => c.id === appState.editingChallengeId);
+          if (existing) {
+            if (!appState.challengeDirty) selectChallengeForEdit(existing);
+            else renderChallengeListBar();
+            return;
+          }
+        }
+        if (appState.challenges.length > 0 && appState.editingChallengeId === null && !appState.challengeDirty) {
+          selectChallengeForEdit(appState.challenges[0]);
+        } else if (appState.challengeDraftEntries.length === 0) {
+          selectChallengeForEdit(null);
+        } else {
+          renderChallengeListBar();
+        }
+      }
+
+      function openChallengesView() {
+        setViewMode("challenges");
+      }
+
+      async function saveChallenge() {
+        const title = $("chTitle").value.trim();
+        if (!title) return toast("Enter a grid title", "err");
+        const rows = Math.max(1, Math.min(25, Number($("chRows").value) || 10));
+        const cols = Math.max(1, Math.min(25, Number($("chCols").value) || 10));
+        syncChallengeDraftSize(rows, cols);
+        const payload = {
+          title,
+          rows,
+          cols,
+          hidden: $("chHidden").checked,
+          entries: appState.challengeDraftEntries,
+        };
+        const btn = $("saveChBtn");
+        btn.disabled = true;
+        try {
+          if (appState.editingChallengeId) {
+            await api(`/api/challenges/${appState.editingChallengeId}`, { method: "PUT", body: JSON.stringify(payload) });
+            toast("Saved challenge grid", "ok");
+          } else {
+            const res = await api("/api/challenges", { method: "POST", body: JSON.stringify(payload) });
+            appState.editingChallengeId = res.challenge.id;
+            toast("Created challenge grid", "ok");
+          }
+          appState.challengeDirty = false;
+          await loadData();
+          const updated = appState.challenges.find((c) => c.id === appState.editingChallengeId) || appState.challenges[0] || null;
+          selectChallengeForEdit(updated);
+        } catch (err) {
+          if (String(err.message || "").toLowerCase().includes("not found")) {
+            toast("Admin server needs a restart to load Challenge Grids API — restart run_admin.bat.", "err");
+            if ($("chServerBanner")) $("chServerBanner").hidden = false;
+          } else {
+            toast(err.message, "err");
+          }
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      async function deleteChallenge() {
+        if (!appState.editingChallengeId) return;
+        const ch = appState.challenges.find((c) => c.id === appState.editingChallengeId);
+        if (!window.confirm(`Delete challenge grid "${ch ? ch.title : appState.editingChallengeId}"?`)) return;
+        await api(`/api/challenges/${appState.editingChallengeId}`, { method: "DELETE" });
+        toast("Deleted challenge grid", "ok");
+        appState.editingChallengeId = null;
+        appState.challengeDirty = false;
+        await loadData();
+        selectChallengeForEdit(appState.challenges[0] || null);
+      }
+
       $("dryRunBtn").addEventListener("click", () => runPublish(true));
       $("publishBtn").addEventListener("click", () => runPublish(false));
       $("collectionsBtn").addEventListener("click", openCollectionsModal);
+      $("challengesBtn").addEventListener("click", openChallengesView);
+      $("preorderedBtn").addEventListener("click", () => setViewMode("preordered"));
+
+      function renderPreorderedView() {
+        const grid = $("preorderedGrid");
+        const empty = $("preorderedEmpty");
+        grid.innerHTML = "";
+        empty.hidden = appState.preordered.length > 0;
+        for (const p of appState.preordered) {
+          const card = document.createElement("div");
+          card.className = `grid-card ${p.hidden ? "is-hidden" : ""}`;
+          const badges = [p.source || "Pre-order", p.expected_delivery || ""].filter(Boolean).join(" · ");
+          card.innerHTML = `
+            <div class="thumb-box"><img src="/${p.image}?v=${appState.imageVersion}" alt="" loading="lazy" onerror="this.style.display='none'" /></div>
+            <div class="card-title">${p.title}</div>
+            <div class="card-meta">${badges}${p.is_expansion ? " · Expansion" : ""}</div>
+            ${p.public_notes ? `<div class="card-meta">${p.public_notes}</div>` : ""}
+          `;
+          card.addEventListener("click", () => openPreorderedModal(p));
+          grid.appendChild(card);
+        }
+      }
+
+      function openPreorderedModal(item) {
+        appState.editingPreorderedId = item.bgg_id;
+        $("poModalTitle").textContent = `On the Way: ${item.title}`;
+        $("poSource").value = item.source || "Pre-order";
+        $("poEta").value = item.expected_delivery || "";
+        $("poHidden").checked = Boolean(item.hidden);
+        $("poPublicNotes").value = item.public_notes || "";
+        $("poPrivateNotes").value = item.private_notes || "";
+        $("preorderedModalBackdrop").hidden = false;
+      }
+
+      $("closePoModalBtn").addEventListener("click", () => { $("preorderedModalBackdrop").hidden = true; });
+      $("cancelPoBtn").addEventListener("click", () => { $("preorderedModalBackdrop").hidden = true; });
+      $("savePoBtn").addEventListener("click", async () => {
+        if (!appState.editingPreorderedId) return;
+        await api(`/api/preordered/${appState.editingPreorderedId}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            source: $("poSource").value,
+            expected_delivery: $("poEta").value,
+            hidden: $("poHidden").checked,
+            public_notes: $("poPublicNotes").value,
+            private_notes: $("poPrivateNotes").value,
+          }),
+        });
+        toast("Saved On the Way item", "ok");
+        $("preorderedModalBackdrop").hidden = true;
+        await loadData();
+      });
+      $("deletePoBtn").addEventListener("click", async () => {
+        if (!appState.editingPreorderedId) return;
+        if (!window.confirm("Remove this item from On the Way? (Re-syncing BGG will re-add it if still marked Preordered on BGG.)")) return;
+        await api(`/api/preordered/${appState.editingPreorderedId}`, { method: "DELETE" });
+        toast("Removed from On the Way", "ok");
+        $("preorderedModalBackdrop").hidden = true;
+        await loadData();
+      });
+      $("newChBtn").addEventListener("click", () => {
+        appState.challengeDirty = false;
+        selectChallengeForEdit(null);
+      });
+      $("chRows").addEventListener("change", () => { renderChallengeGridRows(); markChallengeDirty(); });
+      $("chCols").addEventListener("change", () => { renderChallengeGridRows(); markChallengeDirty(); });
+      $("chTitle").addEventListener("input", markChallengeDirty);
+      $("chHidden").addEventListener("change", markChallengeDirty);
+      document.querySelectorAll(".ch-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          $("chRows").value = btn.dataset.r;
+          $("chCols").value = btn.dataset.c;
+          renderChallengeGridRows();
+          markChallengeDirty();
+        });
+      });
+      $("saveChBtn").addEventListener("click", () => saveChallenge());
+      $("deleteChBtn").addEventListener("click", () => deleteChallenge().catch((e) => toast(e.message, "err")));
       $("newColBtn").addEventListener("click", () => selectCollectionForEdit(null));
       $("closeColModalBtn").addEventListener("click", () => { $("colModalBackdrop").hidden = true; });
       $("cancelColBtn").addEventListener("click", () => { $("colModalBackdrop").hidden = true; });
@@ -2366,6 +3041,7 @@
         "pubModalBackdrop",
         "desModalBackdrop",
         "colModalBackdrop",
+        "preorderedModalBackdrop",
         "rankerModalBackdrop",
         "settingsModalBackdrop",
       ].forEach((id) => {
@@ -2380,7 +3056,7 @@
       document.addEventListener("keydown", (e) => {
         if (e.key !== "Escape") return;
         if (!$("editDrawer").hidden) { closeDrawer(); return; }
-        ["rankerModalBackdrop", "settingsModalBackdrop", "colModalBackdrop", "desModalBackdrop", "pubModalBackdrop", "mechModalBackdrop"].forEach((id) => {
+        ["rankerModalBackdrop", "settingsModalBackdrop", "preorderedModalBackdrop", "colModalBackdrop", "desModalBackdrop", "pubModalBackdrop", "mechModalBackdrop"].forEach((id) => {
           if (!$(id).hidden) {
             $(id).hidden = true;
             if (id === "rankerModalBackdrop") appState.ranker = null;

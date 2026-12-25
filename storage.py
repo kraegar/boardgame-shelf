@@ -38,6 +38,19 @@ SLEEVE_STATUSES = [
     "Does Not Need Sleeves",
 ]
 
+MEEPLE_COLORS = [
+    "#ef4444",
+    "#3b82f6",
+    "#22c55e",
+    "#f59e0b",
+    "#a855f7",
+    "#ec4899",
+    "#06b6d4",
+    "#f97316",
+    "#84cc16",
+    "#6366f1",
+]
+
 PUBLIC_GAME_FIELDS = (
     "bgg_id",
     "title",
@@ -234,6 +247,61 @@ def default_collection_record(collection_id: str, title: str = "") -> dict[str, 
     }
 
 
+def default_challenge_record(
+    challenge_id: str,
+    title: str = "",
+    rows: int = 10,
+    cols: int = 10,
+) -> dict[str, Any]:
+    """Return a play-tracking challenge grid record (e.g. 10x10 or 8x8)."""
+    r = max(1, min(25, int(rows or 10)))
+    c = max(1, min(25, int(cols or 10)))
+    return {
+        "id": str(challenge_id),
+        "title": title,
+        "rows": r,
+        "cols": c,
+        "hidden": False,
+        "entries": [
+            {
+                "bgg_id": None,
+                "title": "",
+                "plays": 0,
+                "color": MEEPLE_COLORS[i % len(MEEPLE_COLORS)],
+            }
+            for i in range(r)
+        ],
+    }
+
+
+def default_preordered_record(bgg_id: int, title: str = "") -> dict[str, Any]:
+    """Return a pre-ordered / crowdfunded ('On the Way') game record."""
+    return {
+        "bgg_id": int(bgg_id),
+        "title": title,
+        "year_published": 0,
+        "image": f"images/{int(bgg_id)}.webp",
+        "is_expansion": False,
+        "min_players": 0,
+        "max_players": 0,
+        "min_playtime": 0,
+        "max_playtime": 0,
+        "playing_time": 0,
+        "bgg_rating": 0.0,
+        "weight": 0.0,
+        "mechanics": [],
+        "publishers": [],
+        "designers": [],
+        "source": "Pre-order",
+        "expected_delivery": "",
+        "public_notes": "",
+        # Private fields (local admin only)
+        "private_notes": "",
+        "hidden": False,
+        "custom_image": False,
+    }
+
+
 def load_games_db() -> dict[str, Any]:
     """Load data/games.json or return an empty structure."""
     ensure_directories()
@@ -248,11 +316,15 @@ def load_games_db() -> dict[str, Any]:
             "games": [],
             "unlinked_expansions": [],
             "collections": [],
+            "challenges": [],
+            "preordered": [],
         }
     data.setdefault("meta", {})
     data.setdefault("games", [])
     data.setdefault("unlinked_expansions", [])
     data.setdefault("collections", [])
+    data.setdefault("challenges", [])
+    data.setdefault("preordered", [])
     return data
 
 
@@ -455,6 +527,68 @@ def serialize_public_collection(
     }
 
 
+def serialize_public_challenge(
+    challenge: dict[str, Any],
+    games_by_id: dict[int, dict[str, Any]],
+) -> dict[str, Any]:
+    """Serialize a play-tracking challenge grid for site/games.json."""
+    rows = max(1, min(25, int(challenge.get("rows") or 10)))
+    cols = max(1, min(25, int(challenge.get("cols") or 10)))
+    raw_entries = challenge.get("entries") or []
+    entries: list[dict[str, Any]] = []
+    for idx in range(rows):
+        raw = raw_entries[idx] if idx < len(raw_entries) and isinstance(raw_entries[idx], dict) else {}
+        raw_bid = raw.get("bgg_id")
+        bid = int(raw_bid) if raw_bid is not None else None
+        matched = games_by_id.get(bid) if bid is not None else None
+        title = str(raw.get("title") or "").strip()
+        if not title and matched:
+            title = str(matched.get("title") or "")
+        image = str(matched.get("image") or "") if matched else ""
+        plays = max(0, min(cols, int(raw.get("plays") or 0)))
+        color = str(raw.get("color") or "").strip() or MEEPLE_COLORS[idx % len(MEEPLE_COLORS)]
+        entries.append(
+            {
+                "bgg_id": bid,
+                "title": title,
+                "image": image,
+                "plays": plays,
+                "color": color,
+            }
+        )
+    return {
+        "id": str(challenge.get("id") or ""),
+        "title": str(challenge.get("title") or "Challenge Grid"),
+        "rows": rows,
+        "cols": cols,
+        "entries": entries,
+    }
+
+
+def serialize_public_preordered(item: dict[str, Any]) -> dict[str, Any]:
+    """Serialize a pre-ordered / crowdfunded game using a strict public allowlist."""
+    return {
+        "bgg_id": int(item["bgg_id"]),
+        "title": str(item.get("title") or ""),
+        "year_published": int(item.get("year_published") or 0),
+        "image": str(item.get("image") or f"images/{int(item['bgg_id'])}.webp"),
+        "is_expansion": bool(item.get("is_expansion", False)),
+        "min_players": int(item.get("min_players") or 0),
+        "max_players": int(item.get("max_players") or 0),
+        "min_playtime": int(item.get("min_playtime") or 0),
+        "max_playtime": int(item.get("max_playtime") or 0),
+        "playing_time": int(item.get("playing_time") or 0),
+        "bgg_rating": round(float(item.get("bgg_rating") or 0.0), 1),
+        "weight": round(float(item.get("weight") or 0.0), 1),
+        "mechanics": list(item.get("mechanics") or []),
+        "publishers": list(item.get("publishers") or []),
+        "designers": list(item.get("designers") or []),
+        "source": str(item.get("source") or "Pre-order"),
+        "expected_delivery": str(item.get("expected_delivery") or ""),
+        "public_notes": str(item.get("public_notes") or ""),
+    }
+
+
 def build_public_payload(
     games_db: dict[str, Any] | None = None,
     mechanics_db: list[dict[str, Any]] | None = None,
@@ -506,6 +640,19 @@ def build_public_payload(
         d["name"] for d in designers_db if d.get("show_in_filter", False)
     )
 
+    public_challenges = [
+        serialize_public_challenge(ch, visible_by_id)
+        for ch in games_db.get("challenges", [])
+        if not ch.get("hidden", False)
+    ]
+
+    public_preordered = [
+        serialize_public_preordered(p)
+        for p in games_db.get("preordered", [])
+        if not p.get("hidden", False)
+    ]
+    public_preordered.sort(key=lambda p: p["title"].lower())
+
     cfg = load_config()
     return {
         "generated_at": utc_now_iso(),
@@ -516,4 +663,6 @@ def build_public_payload(
         "publishers_filter": publishers_filter,
         "designers_filter": designers_filter,
         "games": public_items,
+        "challenges": public_challenges,
+        "preordered": public_preordered,
     }

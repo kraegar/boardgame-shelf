@@ -1,6 +1,8 @@
 (() => {
   const state = {
     games: [],
+    challenges: [],
+    preordered: [],
     mechanicsFilter: [],
     publishersFilter: [],
     designersFilter: [],
@@ -23,6 +25,8 @@
     hideTitles: localStorage.getItem("hideTitles") === "1",
     activeGameId: null,
     activeCollectionId: null,
+    activeChallengeId: null,
+    preorderedOpen: false,
     parentCollection: null,
     openedViaRandom: false,
     favRankMap: new Map(),
@@ -111,6 +115,18 @@
     statsBackdrop: document.getElementById("statsBackdrop"),
     statsCloseBtn: document.getElementById("statsCloseBtn"),
     statsBody: document.getElementById("statsBody"),
+    challengesBtn: document.getElementById("challengesBtn"),
+    mobileChallengesBtn: document.getElementById("mobileChallengesBtn"),
+    challengesBackdrop: document.getElementById("challengesBackdrop"),
+    challengesCloseBtn: document.getElementById("challengesCloseBtn"),
+    challengesTabs: document.getElementById("challengesTabs"),
+    challengesBody: document.getElementById("challengesBody"),
+    preorderedBtn: document.getElementById("preorderedBtn"),
+    mobilePreorderedBtn: document.getElementById("mobilePreorderedBtn"),
+    preorderedBackdrop: document.getElementById("preorderedBackdrop"),
+    preorderedCloseBtn: document.getElementById("preorderedCloseBtn"),
+    preorderedSubtitle: document.getElementById("preorderedSubtitle"),
+    preorderedBody: document.getElementById("preorderedBody"),
   };
 
   function effectivePlaytime(game) {
@@ -160,6 +176,8 @@
     if (state.sort && state.sort !== "rank") params.set("sort", state.sort);
     if (state.activeCollectionId) params.set("collection", String(state.activeCollectionId));
     else if (state.activeGameId) params.set("game", String(state.activeGameId));
+    if (state.activeChallengeId) params.set("challenge", String(state.activeChallengeId));
+    if (state.preorderedOpen) params.set("ontheway", "1");
 
     const hashStr = params.toString();
     const target = hashStr ? `#${hashStr}` : window.location.pathname + window.location.search;
@@ -189,6 +207,8 @@
     state.favoritesOnly = params.get("fav") === "1";
     state.groupByTier = params.get("view") === "tiers";
     state.sort = params.get("sort") || "rank";
+    state.activeChallengeId = params.get("challenge") || null;
+    state.preorderedOpen = params.get("ontheway") === "1";
     if (state.sort === "want_to_table" && !state.playedFilter) {
       state.playedFilter = "unplayed";
     }
@@ -1290,6 +1310,18 @@
     els.statsBackdrop.addEventListener("click", (e) => {
       if (e.target === els.statsBackdrop) closeStatsModal();
     });
+    els.challengesBtn.addEventListener("click", () => openChallengesModal());
+    els.mobileChallengesBtn.addEventListener("click", () => openChallengesModal());
+    els.challengesCloseBtn.addEventListener("click", closeChallengesModal);
+    els.challengesBackdrop.addEventListener("click", (e) => {
+      if (e.target === els.challengesBackdrop) closeChallengesModal();
+    });
+    els.preorderedBtn.addEventListener("click", openPreorderedModal);
+    els.mobilePreorderedBtn.addEventListener("click", openPreorderedModal);
+    els.preorderedCloseBtn.addEventListener("click", closePreorderedModal);
+    els.preorderedBackdrop.addEventListener("click", (e) => {
+      if (e.target === els.preorderedBackdrop) closePreorderedModal();
+    });
     els.clearAllBtn.addEventListener("click", clearAllFilters);
     els.emptyResetBtn.addEventListener("click", clearAllFilters);
 
@@ -1313,6 +1345,14 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      if (!els.preorderedBackdrop.hidden && e.key === "Escape") {
+        closePreorderedModal();
+        return;
+      }
+      if (!els.challengesBackdrop.hidden && e.key === "Escape") {
+        closeChallengesModal();
+        return;
+      }
       if (!els.statsBackdrop.hidden && e.key === "Escape") {
         closeStatsModal();
         return;
@@ -1331,6 +1371,10 @@
       if (state.activeCollectionId) openCollectionModal(state.activeCollectionId);
       else if (state.activeGameId) openModal(state.activeGameId);
       else closeModal();
+      if (state.activeChallengeId) openChallengesModal(state.activeChallengeId);
+      else closeChallengesModal();
+      if (state.preorderedOpen && state.preordered.length) openPreorderedModal();
+      else closePreorderedModal();
     });
   }
 
@@ -1462,7 +1506,170 @@
   function closeStatsModal() {
     if (els.statsBackdrop.hidden) return;
     els.statsBackdrop.hidden = true;
-    if (els.spotlightBackdrop.hidden) {
+    if (els.spotlightBackdrop.hidden && els.challengesBackdrop.hidden) {
+      document.body.classList.remove("modal-open");
+    }
+  }
+
+  const MEEPLE_SVG_PATH = "M12 2.2c1.55 0 2.8 1.25 2.8 2.8 0 1.05-.58 1.97-1.44 2.45l3.78 2.35c.72.45.95 1.38.52 2.11-.34.58-.99.86-1.62.72l-1.9-.42.9 7.39c.09.76-.5 1.43-1.26 1.43h-1.44c-.58 0-1.08-.4-1.21-.97L12 15.6l-1.13 4.46c-.13.57-.63.97-1.21.97H8.22c-.76 0-1.35-.67-1.26-1.43l.9-7.39-1.9.42c-.63.14-1.28-.14-1.62-.72-.43-.73-.2-1.66.52-2.11l3.78-2.35C7.78 6.97 7.2 6.05 7.2 5c0-1.55 1.25-2.8 2.8-2.8h2z";
+
+  function openChallengesModal(challengeId = null) {
+    if (!state.challenges.length) return;
+    const target = state.challenges.find((c) => c.id === (challengeId || state.activeChallengeId)) || state.challenges[0];
+    state.activeChallengeId = target.id;
+    syncHash();
+
+    if (state.challenges.length > 1) {
+      els.challengesTabs.hidden = false;
+      els.challengesTabs.innerHTML = "";
+      state.challenges.forEach((ch) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `challenge-tab${ch.id === target.id ? " active" : ""}`;
+        btn.textContent = ch.title;
+        btn.addEventListener("click", () => openChallengesModal(ch.id));
+        els.challengesTabs.appendChild(btn);
+      });
+    } else {
+      els.challengesTabs.hidden = true;
+      els.challengesTabs.innerHTML = "";
+    }
+
+    const rows = target.rows || 10;
+    const cols = target.cols || 10;
+    const entries = target.entries || [];
+    const totalSlots = rows * cols;
+    const totalPlays = entries.reduce((sum, e) => sum + Math.min(cols, Number(e.plays || 0)), 0);
+    const completedGames = entries.filter((e) => Number(e.plays || 0) >= cols).length;
+    const pct = totalSlots ? Math.round((totalPlays / totalSlots) * 100) : 0;
+
+    const ownedGameIds = new Set();
+    state.games.forEach((g) => {
+      if (g.is_collection) (g.collection_games || []).forEach((m) => ownedGameIds.add(Number(m.bgg_id)));
+      else ownedGameIds.add(Number(g.bgg_id));
+    });
+
+    els.challengesBody.innerHTML = `
+      <div class="challenge-summary">
+        <div class="challenge-summary-head">
+          <h3 class="challenge-summary-title">${target.title}</h3>
+          <span class="challenge-summary-meta">${rows}×${cols} · ${totalPlays} / ${totalSlots} plays (${pct}%) · ${completedGames}/${rows} games completed</span>
+        </div>
+        <div class="stats-bar-track"><div class="stats-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="challenge-grid" id="challengeGridRows"></div>
+    `;
+
+    const gridEl = document.getElementById("challengeGridRows");
+    entries.forEach((entry, idx) => {
+      const row = document.createElement("div");
+      row.className = "challenge-row";
+
+      const gameCol = document.createElement("div");
+      gameCol.className = "challenge-game";
+      const thumbHtml = entry.image ? `<img class="challenge-thumb" src="${entry.image}" alt="" loading="lazy" />` : "";
+      const label = entry.title || `Slot ${idx + 1}`;
+      if (entry.bgg_id && ownedGameIds.has(Number(entry.bgg_id))) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "challenge-game-btn";
+        btn.innerHTML = `<div class="challenge-game">${thumbHtml}<span class="challenge-game-title">${label}</span></div>`;
+        btn.addEventListener("click", () => {
+          closeChallengesModal();
+          openModal(Number(entry.bgg_id));
+        });
+        gameCol.appendChild(btn);
+      } else {
+        gameCol.innerHTML = `${thumbHtml}<span class="challenge-game-title">${label}</span>`;
+      }
+
+      const meeplesCol = document.createElement("div");
+      meeplesCol.className = "challenge-meeples";
+      const plays = Math.max(0, Math.min(cols, Number(entry.plays || 0)));
+      const color = entry.color || "#6366f1";
+      for (let m = 0; m < cols; m++) {
+        const isPlayed = m < plays;
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("class", `meeple-icon ${isPlayed ? "played" : "unplayed"}`);
+        if (isPlayed) svg.style.setProperty("--meeple-color", color);
+        svg.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", MEEPLE_SVG_PATH);
+        svg.appendChild(path);
+        meeplesCol.appendChild(svg);
+      }
+
+      const countCol = document.createElement("div");
+      countCol.className = `challenge-row-count${plays >= cols ? " complete" : ""}`;
+      countCol.textContent = `${plays}/${cols}`;
+
+      row.append(gameCol, meeplesCol, countCol);
+      gridEl.appendChild(row);
+    });
+
+    els.challengesBackdrop.hidden = false;
+    document.body.classList.add("modal-open");
+  }
+
+  function closeChallengesModal() {
+    if (els.challengesBackdrop.hidden) return;
+    els.challengesBackdrop.hidden = true;
+    state.activeChallengeId = null;
+    syncHash();
+    if (els.spotlightBackdrop.hidden && els.statsBackdrop.hidden && els.preorderedBackdrop.hidden) {
+      document.body.classList.remove("modal-open");
+    }
+  }
+
+  function openPreorderedModal() {
+    if (!state.preordered.length) return;
+    state.preorderedOpen = true;
+    syncHash();
+    els.preorderedSubtitle.textContent = `${state.preordered.length} pre-ordered / crowdfunded ${state.preordered.length === 1 ? "item" : "items"} synced from BGG`;
+    els.preorderedBody.innerHTML = "";
+    for (const p of state.preordered) {
+      const card = document.createElement("article");
+      card.className = "preordered-card";
+      const metaParts = [];
+      if (p.year_published) metaParts.push(String(p.year_published));
+      if (p.min_players || p.max_players) {
+        metaParts.push(p.min_players === p.max_players ? `${p.min_players}P` : `${p.min_players}–${p.max_players}P`);
+      }
+      const pt = p.playing_time || p.max_playtime || p.min_playtime;
+      if (pt) metaParts.push(`${pt}m`);
+      if (p.weight) metaParts.push(`${p.weight}/5`);
+
+      card.innerHTML = `
+        <div class="preordered-top">
+          <img class="preordered-art" src="${p.image}" alt="${p.title}" loading="lazy" onerror="this.style.display='none'" />
+          <div class="preordered-info">
+            <h3 class="preordered-title">${p.title}</h3>
+            <div class="preordered-badges">
+              <span class="po-badge">${p.source || "Pre-order"}</span>
+              ${p.expected_delivery ? `<span class="po-badge eta">ETA: ${p.expected_delivery}</span>` : ""}
+              ${p.is_expansion ? `<span class="po-badge">Expansion</span>` : ""}
+            </div>
+            <div class="preordered-meta">${metaParts.join(" · ")}</div>
+          </div>
+        </div>
+        ${p.public_notes ? `<p class="preordered-notes">${p.public_notes}</p>` : ""}
+        <div style="margin-top:auto;">
+          <a class="link-btn" href="https://boardgamegeek.com/boardgame/${p.bgg_id}" target="_blank" rel="noopener noreferrer" style="padding-left:0;">View on BGG ↗</a>
+        </div>
+      `;
+      els.preorderedBody.appendChild(card);
+    }
+    els.preorderedBackdrop.hidden = false;
+    document.body.classList.add("modal-open");
+  }
+
+  function closePreorderedModal() {
+    if (els.preorderedBackdrop.hidden) return;
+    els.preorderedBackdrop.hidden = true;
+    state.preorderedOpen = false;
+    syncHash();
+    if (els.spotlightBackdrop.hidden && els.statsBackdrop.hidden && els.challengesBackdrop.hidden) {
       document.body.classList.remove("modal-open");
     }
   }
@@ -1482,6 +1689,18 @@
         if (brandTitle) brandTitle.textContent = data.site_title;
       }
       state.games = data.games || [];
+      state.challenges = data.challenges || [];
+      state.preordered = data.preordered || [];
+      if (els.challengesBtn) els.challengesBtn.hidden = state.challenges.length === 0;
+      if (els.mobileChallengesBtn) els.mobileChallengesBtn.hidden = state.challenges.length === 0;
+      if (els.preorderedBtn) {
+        els.preorderedBtn.hidden = state.preordered.length === 0;
+        if (state.preordered.length > 0) els.preorderedBtn.textContent = `On the Way (${state.preordered.length})`;
+      }
+      if (els.mobilePreorderedBtn) {
+        els.mobilePreorderedBtn.hidden = state.preordered.length === 0;
+        if (state.preordered.length > 0) els.mobilePreorderedBtn.textContent = `On the Way (${state.preordered.length})`;
+      }
       state.siteMeta = {
         bgg_username: data.bgg_username || "",
         home_url: data.home_url || "https://landing.kraegar.com/",
@@ -1544,6 +1763,12 @@
       openCollectionModal(state.activeCollectionId);
     } else if (state.activeGameId) {
       openModal(state.activeGameId);
+    }
+    if (state.activeChallengeId && state.challenges.length) {
+      openChallengesModal(state.activeChallengeId);
+    }
+    if (state.preorderedOpen && state.preordered.length) {
+      openPreorderedModal();
     }
   }
 

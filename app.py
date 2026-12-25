@@ -20,10 +20,12 @@ import sync_bgg
 from storage import (
     CONFIG_PATH,
     IMAGES_DIR,
+    MEEPLE_COLORS,
     SITE_DIR,
     SLEEVE_STATUSES,
     TEMPLATES_DIR,
     TIERS,
+    default_challenge_record,
     default_collection_record,
     default_expansion_record,
     default_game_record,
@@ -75,6 +77,29 @@ class CollectionPayload(BaseModel):
     tier: str = "Unplayed / Unranked"
     hidden: bool = False
     game_ids: list[int] = []
+
+
+class ChallengeEntryPayload(BaseModel):
+    bgg_id: int | None = None
+    title: str = ""
+    plays: int = 0
+    color: str = ""
+
+
+class ChallengePayload(BaseModel):
+    title: str
+    rows: int = 10
+    cols: int = 10
+    hidden: bool = False
+    entries: list[ChallengeEntryPayload] = []
+
+
+class PreorderedUpdatePayload(BaseModel):
+    source: str | None = None
+    expected_delivery: str | None = None
+    public_notes: str | None = None
+    private_notes: str | None = None
+    hidden: bool | None = None
 
 
 class ReorderPayload(BaseModel):
@@ -142,6 +167,9 @@ def get_all_data() -> dict[str, Any]:
         "games": db.get("games", []),
         "unlinked_expansions": db.get("unlinked_expansions", []),
         "collections": db.get("collections", []),
+        "challenges": db.get("challenges", []),
+        "preordered": db.get("preordered", []),
+        "meeple_colors": MEEPLE_COLORS,
         "mechanics": mechanics,
         "publishers": load_publishers_db(),
         "designers": load_designers_db(),
@@ -600,6 +628,139 @@ def delete_collection(collection_id: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=f"Collection {collection_id} not found")
     save_games_db(db)
     return {"status": "ok", "deleted": collection_id}
+
+
+def _slugify_challenge_id(title: str, existing_ids: set[str]) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "challenge"
+    base = f"ch-{slug[:40]}"
+    candidate = base
+    idx = 2
+    while candidate in existing_ids:
+        candidate = f"{base}-{idx}"
+        idx += 1
+    return candidate
+
+
+def _normalize_challenge_entries(
+    entries: list[ChallengeEntryPayload],
+    rows: int,
+    cols: int,
+    games_by_id: dict[int, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    normalized: list[dict[str, Any]] = []
+    for idx in range(rows):
+        raw = entries[idx] if idx < len(entries) else None
+        bid = int(raw.bgg_id) if (raw and raw.bgg_id is not None) else None
+        title = raw.title.strip() if raw else ""
+        if not title and bid is not None and bid in games_by_id:
+            title = str(games_by_id[bid].get("title") or "")
+        plays = max(0, min(cols, int(raw.plays))) if raw else 0
+        color = (raw.color.strip() if raw else "") or MEEPLE_COLORS[idx % len(MEEPLE_COLORS)]
+        normalized.append(
+            {
+                "bgg_id": bid,
+                "title": title,
+                "plays": plays,
+                "color": color,
+            }
+        )
+    return normalized
+
+
+@app.post("/api/challenges")
+def create_challenge(payload: ChallengePayload) -> dict[str, Any]:
+    title = payload.title.strip()
+    if not title:
+        raise HTTPException(status_code=400, detail="Challenge title is required")
+    rows = max(1, min(25, int(payload.rows or 10)))
+    cols = max(1, min(25, int(payload.cols or 10)))
+
+    db = load_games_db()
+    challenges = db.setdefault("challenges", [])
+    existing_ids = {str(c.get("id")) for c in challenges}
+    ch_id = _slugify_challenge_id(title, existing_ids)
+    games_by_id = {int(g["bgg_id"]): g for g in db.get("games", [])}
+
+    ch = default_challenge_record(ch_id, title, rows=rows, cols=cols)
+    ch["hidden"] = bool(payload.hidden)
+    if payload.entries:
+        ch["entries"] = _normalize_challenge_entries(payload.entries, rows, cols, games_by_id)
+    challenges.append(ch)
+    save_games_db(db)
+    return {"status": "ok", "challenge": ch}
+
+
+@app.put("/api/challenges/{challenge_id}")
+def update_challenge(challenge_id: str, payload: ChallengePayload) -> dict[str, Any]:
+    title = payload.title.strip()
+    if not title:
+        raise HTTPException(status_code=400, detail="Challenge title is required")
+    rows = max(1, min(25, int(payload.rows or 10)))
+    cols = max(1, min(25, int(payload.cols or 10)))
+
+    db = load_games_db()
+    challenges = db.setdefault("challenges", [])
+    ch = next((c for c in challenges if str(c.get("id")) == challenge_id), None)
+    if ch is None:
+        raise HTTPException(status_code=404, detail=f"Challenge {challenge_id} not found")
+
+    games_by_id = {int(g["bgg_id"]): g for g in db.get("games", [])}
+    ch.update(
+        {
+            "title": title,
+            "rows": rows,
+            "cols": cols,
+            "hidden": bool(payload.hidden),
+            "entries": _normalize_challenge_entries(payload.entries, rows, cols, games_by_id),
+        }
+    )
+    save_games_db(db)
+    return {"status": "ok", "challenge": ch}
+
+
+@app.delete("/api/challenges/{challenge_id}")
+def delete_challenge(challenge_id: str) -> dict[str, Any]:
+    db = load_games_db()
+    challenges = db.setdefault("challenges", [])
+    before = len(challenges)
+    db["challenges"] = [c for c in challenges if str(c.get("id")) != challenge_id]
+    if len(db["challenges"]) == before:
+        raise HTTPException(status_code=404, detail=f"Challenge {challenge_id} not found")
+    save_games_db(db)
+    return {"status": "ok", "deleted": challenge_id}
+
+
+@app.put("/api/preordered/{bgg_id}")
+def update_preordered(bgg_id: int, payload: PreorderedUpdatePayload) -> dict[str, Any]:
+    db = load_games_db()
+    preordered = db.setdefault("preordered", [])
+    item = next((p for p in preordered if int(p["bgg_id"]) == bgg_id), None)
+    if item is None:
+        raise HTTPException(status_code=404, detail=f"Preordered item {bgg_id} not found")
+    if payload.source is not None:
+        item["source"] = payload.source.strip() or "Pre-order"
+    if payload.expected_delivery is not None:
+        item["expected_delivery"] = payload.expected_delivery.strip()
+    if payload.public_notes is not None:
+        item["public_notes"] = payload.public_notes
+    if payload.private_notes is not None:
+        item["private_notes"] = payload.private_notes
+    if payload.hidden is not None:
+        item["hidden"] = bool(payload.hidden)
+    save_games_db(db)
+    return {"status": "ok", "item": item}
+
+
+@app.delete("/api/preordered/{bgg_id}")
+def delete_preordered(bgg_id: int) -> dict[str, Any]:
+    db = load_games_db()
+    preordered = db.setdefault("preordered", [])
+    before = len(preordered)
+    db["preordered"] = [p for p in preordered if int(p["bgg_id"]) != bgg_id]
+    if len(db["preordered"]) == before:
+        raise HTTPException(status_code=404, detail=f"Preordered item {bgg_id} not found")
+    save_games_db(db)
+    return {"status": "ok", "deleted": bgg_id}
 
 
 def _split_order_maps(order: list[int | str]) -> tuple[dict[int, int], dict[str, int]]:

@@ -1372,3 +1372,257 @@ a.exp-card:hover {
   border-radius: 999px;
   background: var(--accent);
 }
+
+/* Play Challenge Grids Modal */
+.challenges-modal {
+  width: min(960px, 95vw);
+}
+
+.challenge-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.challenge-tab {
+  background: var(--surface-elevated);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 13px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.challenge-tab:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.challenge-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.challenge-summary {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.challenge-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.challenge-summary-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+}
+
+.challenge-summary-meta {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.challenge-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.challenge-row {
+  display: grid;
+  grid-template-columns: minmax(190px, 260px) 1fr 56px;
+  gap: 12px;
+  align-items: center;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.challenge-game {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.challenge-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.challenge-game-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.challenge-game-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  width: 100%;
+}
+
+.challenge-game-btn:hover .challenge-game-title {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.challenge-meeples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.meeple-icon {
+  width: 23px;
+  height: 23px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.meeple-icon.played {
+  fill: var(--meeple-color, var(--accent));
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.14));
+}
+
+.meeple-icon.unplayed {
+  fill: #1e1e26;
+  stroke: #3a3a48;
+  stroke-width: 1.4;
+}
+
+.challenge-row-count {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.challenge-row-count.complete {
+  color: #86efac;
+}
+
+@media (max-width: 720px) {
+  .challenge-row {
+    grid-template-columns: 1fr 50px;
+  }
+  .challenge-meeples {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On the Way (Pre-ordered / Crowdfunded) Modal */
+.preordered-modal {
+  width: min(960px, 95vw);
+}
+
+.preordered-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.preordered-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preordered-top {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+}
+
+.preordered-art {
+  width: 68px;
+  height: 68px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.preordered-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.preordered-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.preordered-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.po-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.16);
+  border: 1px solid rgba(99, 102, 241, 0.45);
+  color: #c7d2fe;
+}
+
+.po-badge.eta {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+
+.preordered-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.preordered-notes {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #d4d4d8;
+}

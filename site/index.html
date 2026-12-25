@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <header class="topbar">
@@ -24,10 +24,14 @@
             <button id="tierViewBtn" class="seg-btn" type="button" aria-pressed="false">By Tier</button>
           </div>
           <button id="statsBtn" class="btn btn-secondary" type="button">Stats</button>
+          <button id="challengesBtn" class="btn btn-secondary" type="button" hidden>Challenges</button>
+          <button id="preorderedBtn" class="btn btn-secondary" type="button" hidden>On the Way</button>
           <button id="hideTitlesBtn" class="btn btn-secondary" type="button" aria-pressed="false">Hide Titles</button>
         </div>
         <div class="mobile-actions">
           <button id="mobileStatsBtn" class="btn btn-secondary" type="button">Stats</button>
+          <button id="mobileChallengesBtn" class="btn btn-secondary" type="button" hidden>Challenges</button>
+          <button id="mobilePreorderedBtn" class="btn btn-secondary" type="button" hidden>On the Way</button>
           <button id="mobileFilterBtn" class="btn btn-secondary" type="button">
             Filters <span id="mobileFilterBadge" class="filter-badge" hidden>0</span>
           </button>
@@ -349,6 +353,38 @@
     </div>
   </div>
 
-  <script src="app.js?v=7" defer></script>
+  <!-- Play Challenge Grids Modal -->
+  <div id="challengesBackdrop" class="modal-backdrop" hidden>
+    <div
+      id="challengesModal"
+      class="spotlight-modal challenges-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="challengesModalTitle"
+    >
+      <button id="challengesCloseBtn" class="modal-close" type="button" aria-label="Close challenges">✕</button>
+      <h2 id="challengesModalTitle" class="modal-title" style="margin-bottom: 10px;">Play Challenge Grids</h2>
+      <div id="challengesTabs" class="challenge-tabs" hidden></div>
+      <div id="challengesBody" class="stats-body"></div>
+    </div>
+  </div>
+
+  <!-- On the Way (Pre-ordered / Crowdfunded) Modal -->
+  <div id="preorderedBackdrop" class="modal-backdrop" hidden>
+    <div
+      id="preorderedModal"
+      class="spotlight-modal preordered-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="preorderedModalTitle"
+    >
+      <button id="preorderedCloseBtn" class="modal-close" type="button" aria-label="Close On the Way">✕</button>
+      <h2 id="preorderedModalTitle" class="modal-title" style="margin-bottom: 4px;">On the Way</h2>
+      <p id="preorderedSubtitle" class="modal-meta-line" style="margin-bottom: 14px;"></p>
+      <div id="preorderedBody" class="preordered-grid"></div>
+    </div>
+  </div>
+
+  <script src="app.js?v=9" defer></script>
 </body>
 </html>

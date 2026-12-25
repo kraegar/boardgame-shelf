@@ -18,6 +18,7 @@ from storage import (
     RAW_CACHE_DIR,
     default_expansion_record,
     default_game_record,
+    default_preordered_record,
     load_config,
     load_designers_db,
     load_games_db,
@@ -83,6 +84,25 @@ def fetch_collection_xml(
         session,
         BGG_COLLECTION_URL,
         params={"username": username, "own": "1", "stats": "1", "version": "1"},
+    )
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    cache_path.write_bytes(resp.content)
+    return resp.content
+
+
+def fetch_preordered_xml(
+    session: requests.Session,
+    username: str,
+    refresh_cache: bool = False,
+) -> bytes:
+    cache_path = RAW_CACHE_DIR / f"preordered_{username}.xml"
+    if cache_path.exists() and not refresh_cache:
+        return cache_path.read_bytes()
+
+    resp = _request_with_retry(
+        session,
+        BGG_COLLECTION_URL,
+        params={"username": username, "preordered": "1", "stats": "1", "version": "1"},
     )
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache_path.write_bytes(resp.content)
@@ -557,6 +577,67 @@ def sync_collection(
     for g in games_list:
         g["expansions"].sort(key=lambda e: (e.get("year_published") or 9999, e.get("title", "").lower()))
 
+    # Sync BGG preordered=1 items (excluding any already owned)
+    preordered_xml = fetch_preordered_xml(session, username, refresh_cache=refresh_cache)
+    preordered_items = parse_collection_xml(preordered_xml)
+    preordered_ids = sorted(bid for bid in preordered_items.keys() if bid not in owned_set)
+    preordered_things = fetch_things_xml(session, preordered_ids, refresh_cache=refresh_cache) if preordered_ids else {}
+    existing_preordered_by_id = {
+        int(p["bgg_id"]): p for p in existing_db.get("preordered", []) if "bgg_id" in p
+    }
+    preordered_list: list[dict[str, Any]] = []
+    for bid in preordered_ids:
+        el = preordered_things.get(bid)
+        parsed = parse_thing_element(el) if el is not None else None
+        col_item = preordered_items[bid]
+        existing_p = existing_preordered_by_id.get(bid)
+        img_url = (
+            (parsed["image_url"] if parsed else "")
+            or col_item.get("image_url")
+            or col_item.get("thumbnail_url")
+            or ""
+        )
+        is_exp = bool(parsed["is_expansion"]) if parsed else (col_item.get("subtype") == "boardgameexpansion")
+        has_custom_image = bool(existing_p and existing_p.get("custom_image") and (IMAGES_DIR / f"{bid}.webp").exists())
+        if not skip_images and not has_custom_image and img_url:
+            try:
+                if download_and_resize_image(
+                    session,
+                    bid,
+                    img_url,
+                    is_expansion=is_exp,
+                    refresh_images=refresh_images,
+                ):
+                    images_downloaded += 1
+            except Exception:
+                pass
+
+        rec = default_preordered_record(bid, (parsed["title"] if parsed else col_item.get("title", "")))
+        if existing_p:
+            rec.update(existing_p)
+        ver_pubs = col_item.get("version_publishers") or []
+        rec.update(
+            {
+                "bgg_id": bid,
+                "title": (parsed["title"] if parsed else "") or col_item.get("title") or rec.get("title", ""),
+                "year_published": (parsed["year_published"] if parsed else 0) or col_item.get("year_published") or rec.get("year_published", 0),
+                "image": f"images/{bid}.webp",
+                "is_expansion": is_exp,
+                "min_players": parsed["min_players"] if parsed else rec.get("min_players", 0),
+                "max_players": parsed["max_players"] if parsed else rec.get("max_players", 0),
+                "min_playtime": parsed["min_playtime"] if parsed else rec.get("min_playtime", 0),
+                "max_playtime": parsed["max_playtime"] if parsed else rec.get("max_playtime", 0),
+                "playing_time": parsed["playing_time"] if parsed else rec.get("playing_time", 0),
+                "bgg_rating": parsed["bgg_rating"] if parsed else rec.get("bgg_rating", 0.0),
+                "weight": parsed["weight"] if parsed else rec.get("weight", 0.0),
+                "mechanics": parsed["mechanics"] if parsed else rec.get("mechanics", []),
+                "publishers": ver_pubs or (parsed["publishers"] if parsed else []) or rec.get("publishers", []),
+                "designers": (parsed["designers"] if parsed else []) or rec.get("designers", []),
+            }
+        )
+        preordered_list.append(rec)
+    preordered_list.sort(key=lambda p: p.get("title", "").lower())
+
     new_db = {
         "meta": {
             **existing_db.get("meta", {}),
@@ -565,6 +646,8 @@ def sync_collection(
         "games": games_list,
         "unlinked_expansions": unlinked_expansions,
         "collections": existing_db.get("collections", []),
+        "challenges": existing_db.get("challenges", []),
+        "preordered": preordered_list,
     }
     save_games_db(new_db)
     mechanics_list = _update_mechanics(games_list)
@@ -574,6 +657,7 @@ def sync_collection(
     return {
         "username": username,
         "owned_items_fetched": len(owned_ids),
+        "preordered_items": len(preordered_list),
         "base_games": len(games_list),
         "linked_expansions": sum(len(g["expansions"]) for g in games_list),
         "unlinked_expansions": len(unlinked_expansions),
